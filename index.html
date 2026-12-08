@@ -1,5 +1,28 @@
 <!DOCTYPE html>
-<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>TG3 Connect</title><meta http-equiv="refresh" content="0; url=https://103-74-103-45.sslip.io/tg3/">
-<style>body{font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#fff;color:#1a2b20}a{color:#0a7a3a;font-weight:600}</style></head>
-<body><p>Đang mở TG3 Connect… <a href="https://103-74-103-45.sslip.io/tg3/">Bấm vào đây nếu chưa tự mở</a></p></body></html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0a7a3a">
+<title>TG3 Connect</title>
+<link rel="icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+ <nav class="side" id="side" aria-label="Điều hướng"></nav>
+ <div class="main" id="mainWrap">
+  <div class="top" id="top"></div>
+  <main class="wrap" id="main"><div class="empty">Đang tải…</div></main>
+ </div>
+</div>
+<div class="veil" id="veil"></div>
+<aside class="drw" id="drw" aria-modal="true" role="dialog"><header><h2 id="dT"></h2><button class="x" data-act="close" aria-label="Đóng">×</button></header><div class="db" id="dB"></div><footer id="dF"></footer></aside>
+<div class="mdl" id="mdl" role="dialog" aria-modal="true"></div>
+<div class="toast" id="toast" role="status"></div>
+<script type="module" src="fb.js"></script>
+</body>
+</html>
