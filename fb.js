@@ -10,7 +10,7 @@ const ready = new Promise(r => first = r);
 const waitVer = (v0, ms) => new Promise(r => { if (ver !== v0) return r(); const f = v => { if (v !== v0) done(); }; const done = () => { clearTimeout(t); listeners = listeners.filter(x => x !== f); r(); }; const t = setTimeout(done, ms); listeners.push(f); });
 function act(b) {
   const vs = ver;
-  const id = String(b.rid || (Date.now().toString(36) + Math.random().toString(36).slice(2, 8))).slice(0, 40);
+  const id = auth.currentUser.uid + '_' + String(b.rid || (Date.now().toString(36) + Math.random().toString(36).slice(2, 8))).replace(/[^\w-]/g, '').slice(0, 24);
   return new Promise((ok, no) => {
     let off = null; const to = setTimeout(() => { off && off(); no(new Error('Máy chủ chưa phản hồi. Kiểm tra mạng rồi thử lại')); }, 25000);
     setDoc(doc(db, 'acts', id), { uid: auth.currentUser.uid, b, t: serverTimestamp() }).then(() => {
