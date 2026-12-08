@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0B8137">
 <title>Đăng nhập · TG3 Connect</title>
 <link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="css/app.css?v=202612081612">
+<link rel="stylesheet" href="css/app.css?v=202612081617">
 </head>
 <body class="lgb">
 <form class="lg" id="f">
@@ -20,7 +20,7 @@
  <p class="mu sm">Quên mật khẩu: nhắn anh Thịnh (SS) cấp lại.</p>
 </form>
 <script type="module">
-import { login } from './js/net.js?v=202612081612';
+import { login } from './js/net.js?v=202612081617';
 if (new URLSearchParams(location.search).get('e') === 'noacc') document.getElementById('er').textContent = 'Tài khoản này không có quyền vào TG3 Connect. Đăng nhập bằng tài khoản TG3.';
 document.getElementById('f').addEventListener('submit', async e => { e.preventDefault(); const b = document.getElementById('b'), er = document.getElementById('er'); b.disabled = true; er.textContent = '';
   try { await login(document.getElementById('u').value.trim().toLowerCase(), document.getElementById('p').value); location.href = './'; } catch (x) { er.textContent = x.message; } b.disabled = false; });

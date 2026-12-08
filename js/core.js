@@ -57,7 +57,7 @@ export async function act(type, x = {}, okMsg) {
   const wt = setTimeout(() => toast('Đang gửi…'), 400);
   try {
     const r = await S.NET.act(Object.assign({ type, rid: rid() }, x));
-    await reload();
+    try { await reload(); } catch (e) { console.warn(e); }
     if (okMsg) toast(typeof okMsg === 'function' ? okMsg(r) : okMsg, 'ok'); else if ($('#toast').textContent === 'Đang gửi…') $('#toast').className = 'toast';
     return r || {};
   } catch (e) { toast(e.message, 'bad'); return null; }

@@ -1,6 +1,6 @@
 /* Chat: nhóm, tin nhắn, thẻ đơn, vấn đề, lệnh /lên đơn (gõ như nhắn tin, Enter là gửi). */
-import { S, T, SM, esc, fmt, when, dshort, today, $, $$, isSR, isNPP, canOrder, MEID, pn, idName, convOf, myConvs, SRS, outName, ord, act, on, toast, sheet, closeSheet, rid } from './core.js?v=202612081612';
-import { card } from './card.js?v=202612081612';
+import { S, T, SM, esc, fmt, when, dshort, today, $, $$, isSR, isNPP, canOrder, MEID, pn, idName, convOf, myConvs, SRS, outName, ord, act, on, toast, sheet, closeSheet, rid } from './core.js?v=202612081617';
+import { card } from './card.js?v=202612081617';
 
 const seenOf = cv => ((S.ST.seen || {})[MEID()] || {})[cv] || 0;
 export const unread = cv => S.ST.msgs.filter(m => m.cv === cv && !m.th && m.n > seenOf(cv) && m.by !== MEID()).length;
@@ -101,7 +101,7 @@ async function sendMsg() {
   const i = $('#msgIn'); const x = i.value.trim(); if (!x) return;
   if (canOrder() && CMD.test(x)) return smartGo(x);
   const cv = S.UI.cv; S.UI.drafts[cv] = ''; i.value = ''; grow(i); smartUI();
-  const r = await act('msg', { cv, txt: x }); if (!r) { i.value = x; S.UI.drafts[cv] = x; }
+  const r = await act('msg', { cv, txt: x }); if (!r) { S.UI.drafts[cv] = x; if (S.UI.cv === cv) i.value = x; }
 }
 const grow = i => { i.style.height = 'auto'; i.style.height = Math.min(140, i.scrollHeight) + 'px'; };
 /* outlet khớp nhất; NPP gõ tên SubD / khách sỉ cũng nhận */
@@ -151,7 +151,7 @@ async function smartGo(x, whoPick) {
   const cv = S.UI.cv, i = $('#msgIn'); S.UI.drafts[cv] = ''; i.value = ''; grow(i); pending = null; $('#smp').innerHTML = ''; smartUI();
   const ids = [];
   for (let k = 0; k < L.length; k++) { const g = L[k]; const r = await act('place', { who: g.who, out: g.out, on: g.on, ph: g.ph, lines: g.ls, note: g.raw, via: 'cmd', rid: g.rid });
-    if (!r) { i.value = '/lên đơn ' + L.slice(k).map(z => z.raw).join('\n'); S.UI.drafts[cv] = i.value; smartUI(); return; } ids.push(r.id); }
+    if (!r) { const t = '/lên đơn ' + L.slice(k).map(z => z.raw).join('\n'); S.UI.drafts[cv] = t; if (S.UI.cv === cv) { i.value = t; smartUI(); } return; } ids.push(r.id); }
   const bad = ids.map(ord).filter(o => o && o.st === 'blk').length;
   toast((ids.length > 1 ? `Đã lên ${ids.length} đơn` : 'Đã lên đơn ' + ids[0]) + (bad ? ` · ${bad} đơn bị chặn` : '') + (skip.length ? ` · bỏ qua: ${skip.join(', ')}` : ''), bad ? 'bad' : 'ok');
 }

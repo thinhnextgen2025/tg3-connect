@@ -1,10 +1,10 @@
 /* Khởi động + khung app: thanh điều hướng theo vai trò, tài khoản. */
-import { connect } from './net.js?v=202612081612';
-import { S, esc, $, isSR, isNPP, isSS, isQL, A, on, toast, sheet, closeSheet, onRender, sheetOpen } from './core.js?v=202612081612';
-import { viewChat, refreshChat, unreadAll, refreshIss } from './chat.js?v=202612081612';
-import { refreshOpen } from './card.js?v=202612081612';
-import { viewBoard, viewOverview, viewMine } from './orders.js?v=202612081612';
-import { viewChia, viewKho } from './stock.js?v=202612081612';
+import { connect } from './net.js?v=202612081617';
+import { S, esc, $, isSR, isNPP, isSS, isQL, A, on, toast, sheet, closeSheet, onRender, sheetOpen } from './core.js?v=202612081617';
+import { viewChat, refreshChat, unreadAll, refreshIss } from './chat.js?v=202612081617';
+import { refreshOpen } from './card.js?v=202612081617';
+import { viewBoard, viewOverview, viewMine } from './orders.js?v=202612081617';
+import { viewChia, viewKho } from './stock.js?v=202612081617';
 
 const IC = {
   chat: '<path d="M4 5h16v11H9l-5 4z"/>', board: '<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/>',
@@ -60,7 +60,7 @@ on('acct', async () => {
    <label class="lb">Nhập lại mật khẩu mới<input type="password" id="pwN2" autocomplete="new-password"></label>
    <button class="btn p" data-a="chPw">Đổi mật khẩu</button>
    ${S.ME.admin ? '<h3>Tài khoản trong nhóm</h3><div id="uList" class="mu">Đang tải…</div>' : ''}`, `<button class="btn" data-a="logout">Đăng xuất</button>`);
-  if (S.ME.admin) { try { const L = await S.NET.users(); $('#uList').innerHTML = L.map(x => `<div class="urow"><span><b>${esc(x.u)}</b> · ${esc(x.name)} <span class="mu sm">${x.role.toUpperCase()}${x.must ? ' · chưa đổi mật khẩu' : ''}</span></span>${x.u === S.ME.u ? '' : `<button class="btn s" data-a="reset" data-u="${esc(x.u)}">Cấp lại</button>`}</div>`).join(''); } catch (er) { $('#uList').textContent = er.message; } }
+  if (S.ME.admin) { try { const L = await S.NET.users(); const el = $('#uList'); if (el) el.innerHTML = L.map(x => `<div class="urow"><span><b>${esc(x.u)}</b> · ${esc(x.name)} <span class="mu sm">${x.role.toUpperCase()}${x.must ? ' · chưa đổi mật khẩu' : ''}</span></span>${x.u === S.ME.u ? '' : `<button class="btn s" data-a="reset" data-u="${esc(x.u)}">Cấp lại</button>`}</div>`).join(''); } catch (er) { const el = $('#uList'); if (el) el.textContent = er.message; } }
 });
 on('chPw', async () => { const o = $('#pwO').value, n = $('#pwN').value; if (n.length < 8) { toast('Mật khẩu mới ít nhất 8 ký tự'); return; } if (n !== $('#pwN2').value) { toast('Hai lần nhập chưa khớp'); return; }
   try { await S.NET.pass(o, n); S.ME.must = false; closeSheet(); toast('Đã đổi mật khẩu', 'ok'); } catch (er) { toast(er.message, 'bad'); } });

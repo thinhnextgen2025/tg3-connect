@@ -66,7 +66,7 @@
     const nx = words[i + 1] || '', pv = words[i - 1] || '';
     if (['t', 'th', 'thung'].includes(nx)) return +w > 0;
     if (['ml', 'cl', 'k', 'ngan', 'nghin', 'd', 'dong', 'tr', 'trieu', '%'].includes(nx)) return false;
-    if (['25', '33', '250', '330', '355'].includes(w) && (ALIAS[pv] || CODE[pv] || pv === 'ru' || pv === 'lon')) return false;
+    if (['25', '33', '250', '330', '355'].includes(w) && (ALIAS[pv] || (CODE[pv] && !/\d/.test(pv)) || pv === 'ru' || pv === 'lon') && !(CODE[nx] || ALIAS[nx])) return false;
     return +w > 0;
   }
 
