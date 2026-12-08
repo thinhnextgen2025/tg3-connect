@@ -69,11 +69,11 @@ const wkTxt=()=>ST.week?`${dshort(ST.week.from)}–${dshort(ST.week.to)}`:'';
 
 /* ---------- khung ---------- */
 const VIEWS=[['trao-doi','Trao đổi','chat'],['len-don','Lên đơn','len'],['don-hang','Đơn hàng','don'],['so-chia','Số chia & tồn','chia'],['kho','Kho NPP','kho'],['tai-khoan','Tài khoản','acc']];
-function navOK(v){if(v==='kho')return !isSR();if(v==='len-don')return !isQL();if(v==='tai-khoan')return true;return true}
+function navOK(v){if(v==='kho')return !isSR();if(v==='len-don')return isSR()||isNPP();if(v==='tai-khoan')return true;return true}
 function renderShell(){
  const u=unreadAll(),pq=pending().length;
  $('#side').innerHTML=`<div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="var(--g)"/><path d="M18 7l2.6 7.2H28l-6 4.5 2.3 7.3L18 21.6 11.7 26l2.3-7.3-6-4.5h7.4z" fill="#fff"/></svg><div><b>TG3 Connect</b><span>NPP TG3 ⇄ Sales</span></div></div>`+
- VIEWS.filter(v=>navOK(v[0])).map(([id,n,ic])=>{const b=id==='trao-doi'?u:id==='don-hang'&&isMgr()?pq:0;return `<button class="nav ${UI.view===id?'on':''}" data-go="${id}">${IC[ic]}<span>${isSR()&&id==='don-hang'?'Đơn của tôi':isSR()&&id==='so-chia'?'Số chia của tôi':n}</span>${b?`<span class="bd">${b}</span>`:''}</button>`}).join('')+
+ VIEWS.filter(v=>navOK(v[0])).map(([id,n,ic])=>{const b=id==='trao-doi'?u:id==='don-hang'&&isNPP()?pq:0;return `<button class="nav ${UI.view===id?'on':''}" data-go="${id}">${IC[ic]}<span>${isSR()&&id==='don-hang'?'Đơn của tôi':isSR()&&id==='so-chia'?'Số chia của tôi':n}</span>${b?`<span class="bd">${b}</span>`:''}</button>`}).join('')+
  `<div class="foot">Tuần ${wkTxt()}<br>Đang dùng: <b>${esc(ME.name)}</b></div>`;
  const t={'trao-doi':['Trao đổi','Đơn, vấn đề và tin nhắn giữa NPP và sales ở một chỗ'],'len-don':['Lên đơn','Thấy số chia và tồn kho trước khi gửi · NPP duyệt lại'],'don-hang':[isSR()?'Đơn của tôi':'Đơn hàng','Chờ duyệt, đã duyệt, bị chặn, trả hàng'],'so-chia':[isSR()?'Số chia của tôi':'Số chia & tồn','Tuần '+wkTxt()+' · bấm số nào cũng ra danh sách'],'kho':['Kho NPP','Tồn đầu + hàng về − xuất + trả = tồn · trừ đơn đang chờ = còn đặt được'],'tai-khoan':['Tài khoản',esc(ME.name)+' · '+esc(ME.u)]}[UI.view];
  $('#top').innerHTML=`<h1>${t[0]}<small>${t[1]}</small></h1><button class="bell" data-go="trao-doi" aria-label="Tin chưa đọc">${IC.cb}${u?`<i>${u}</i>`:''}</button>`;
@@ -111,9 +111,9 @@ function vChat(){
  <section class="cm"><div class="ch"><button class="btn s back" data-act="mback" aria-label="Quay lại">‹</button>${cvBadge(cv)}<div style="flex:1"><b>${esc(C.n)}</b><span>${esc(C.d)}</span></div>
   <button class="btn s" data-sp="issues">Vấn đề <b>${openIss}</b></button>${isSR()?'':`<button class="btn s" data-sp="queue">Chờ duyệt <b>${pending().length}</b></button>`}</div>
   <div class="ms" id="ms">${body||'<div class="empty">Chưa có tin nhắn</div>'}</div>
-  <div class="cp"><div class="smp" id="smp"></div><div class="pm" id="pm"><button class="btn s p" data-go="len-don">Lên đơn</button><button class="btn s" data-act="newIss">Tạo vấn đề</button><button class="btn s" data-act="refOrd">Gắn đơn</button></div>
+  <div class="cp"><div class="smp" id="smp"></div><div class="pm" id="pm">${isSR()||isNPP()?'<button class="btn s p" data-go="len-don">Lên đơn</button>':''}<button class="btn s" data-act="newIss">Tạo vấn đề</button><button class="btn s" data-act="refOrd">Gắn đơn</button></div>
   <div class="qr">${qr.map(x=>`<button data-qr="${esc(x)}">${esc(x)}</button>`).join('')}</div>
-  <div class="cpr"><button class="plus" data-act="plus" aria-label="Thêm">+</button><div class="tw"><div class="gh" id="gh" aria-hidden="true"></div><textarea id="msgIn" rows="1" maxlength="2000" placeholder="Nhắn ${esc(C.n)}…${isQL()?'':' · gõ /lên đơn để lên đơn nhanh'}" aria-label="Tin nhắn">${esc(UI.drafts[cv]||'')}</textarea></div><button class="sendb" data-act="sendMsg" aria-label="Gửi"><svg viewBox="0 0 24 24"><path d="M3 20l18-8L3 4v6l12 2-12 2z"/></svg></button></div></div></section>
+  <div class="cpr"><button class="plus" data-act="plus" aria-label="Thêm">+</button><div class="tw"><div class="gh" id="gh" aria-hidden="true"></div><textarea id="msgIn" rows="1" maxlength="2000" placeholder="Nhắn ${esc(C.n)}…${isSR()||isNPP()?' · gõ /lên đơn để lên đơn nhanh':''}" aria-label="Tin nhắn">${esc(UI.drafts[cv]||'')}</textarea></div><button class="sendb" data-act="sendMsg" aria-label="Gửi"><svg viewBox="0 0 24 24"><path d="M3 20l18-8L3 4v6l12 2-12 2z"/></svg></button></div></div></section>
  <aside class="sp" id="sp">${spHTML()}</aside></div>`;
  const ms=$('#ms');ms.scrollTop=atBottom?ms.scrollHeight:keep;markSeen(cv);smartUI();
  const tb=$('#thb');if(tb)tb.scrollTop=tb.scrollHeight;
@@ -128,16 +128,15 @@ function msgHTML(m,inThread){
 }
 function finHTML(o){const f=T.fin(o);const part=(m,lab)=>{const e=Object.entries(m);return e.length?` · <span class="rt2">${lab}: ${e.map(([k,q])=>(k==='?'?'':esc(k)+' ')+fmt(q)).join(', ')}</span>`:''};
  return `<div class="ost ${o.st==='ok'?'ok':o.st==='pend'?'pend':'bad'}">Status: <b>${f.t}</b>${o.st==='rej'&&o.why?' · NPP từ chối: '+esc(o.why):''}${part(f.ret,'Trả')}${part(f.short,'Giao thiếu')}${o.st==='ok'?` · <span class="${o.keyed?'kd':''}">Key ${keyN(o)}/${o.lines.length}</span>`:''}</div>`}
-function keyCell(o,l){const can=isMgr()&&o.st==='ok'&&!o.other;const t=l.k?esc(l.k.slice(11)):'';
+function keyCell(o,l){const can=isNPP()&&o.st==='ok'&&!o.other;const t=l.k?esc(l.k.slice(11)):'';
  if(l.k)return can?`<button class="kb on" data-key="${o.id}|${esc(l.sku)}|0" title="Bấm để bỏ key">✓ ${t}</button>`:`<span class="kb on">✓ ${t}</span>`;
  return can?`<button class="kb" data-key="${o.id}|${esc(l.sku)}|1">Key</button>`:`<span class="note">${o.st==='ok'?'chưa key':'—'}</span>`}
 function ordCard(id,inThread){const o=ST.orders.find(x=>x.id===id);if(!o)return `<div class="oc"><header><div><b>Đơn ${esc(id)}</b><span>Đơn của người khác</span></div></header></div>`;
  const own=isSR()&&o.who===ME.who;let a='';
  if(!o.other){
- if(o.st==='pend'&&isMgr())a=`<button class="btn s p" data-act="appr" data-id="${o.id}">Duyệt</button><button class="btn s" data-act="apprEdit" data-id="${o.id}">Sửa số</button><button class="btn s" data-act="rej" data-id="${o.id}">Từ chối</button>`;
- else if(o.st==='pend'&&own)a=`<button class="btn s" data-act="cancel" data-id="${o.id}">Huỷ đơn</button>`;
- else if((o.st==='blk'||o.st==='rej')&&(own||isMgr()))a=`<button class="btn s p" data-act="fix" data-id="${o.id}">${o.st==='blk'?'Sửa về mức còn lại':'Sửa và gửi lại'}</button>`;
- else if(o.st==='ok'&&isMgr())a=`${o.keyed?'':`<button class="btn s p" data-key="${o.id}|*|1">Key cả đơn</button>`}<button class="btn s" data-act="ret" data-id="${o.id}">Trả · giao thiếu</button>`;}
+ if(o.st==='pend'&&isNPP())a=`<button class="btn s p" data-act="appr" data-id="${o.id}">Duyệt</button><button class="btn s" data-act="apprEdit" data-id="${o.id}">Sửa số</button><button class="btn s" data-act="rej" data-id="${o.id}">Từ chối</button>`;
+ else if((o.st==='blk'||o.st==='rej')&&(own||isNPP()))a=`<button class="btn s p" data-act="fix" data-id="${o.id}">${o.st==='blk'?'Sửa về mức còn lại':'Sửa và gửi lại'}</button>`;
+ else if(o.st==='ok'&&isNPP())a=`${o.keyed?'':`<button class="btn s p" data-key="${o.id}|*|1">Key cả đơn</button>`}<button class="btn s" data-act="ret" data-id="${o.id}">Trả · giao thiếu</button>`;}
  return `<div class="oc ${o.st}"><header><div><b>${esc(pn(o.who))} · ${esc(outOf(o)||'—')} · ${o.id}</b><span>${telH(phOf(o))||'<span class="note">chưa có SĐT</span>'} · ${o.at.slice(11)} · ${fmt(orderQty(o))} thùng</span></div>${stTag(o)}</header>
  <table><thead><tr><th>SKU</th><th class="n">SL</th><th class="n">Key</th></tr></thead><tbody>${o.lines.map(l=>`<tr><td><b>${esc(l.sku)}</b>${l.why&&l.why.length?` <span class="why">${l.why.map(w=>w==='chia'?'vượt chia':'kho thiếu').join(', ')}</span>`:''}</td><td class="n">${l.q0&&l.q0!==l.q?`<s class="note">${fmt(l.q0)}</s> `:''}${fmt(l.q)}</td><td class="n">${keyCell(o,l)}</td></tr>`).join('')}</tbody></table>
  ${finHTML(o)}
@@ -177,7 +176,7 @@ function issueForm(pre={}){
  `<button class="btn" data-act="mclose">Thôi</button><button class="btn p" data-act="mkIss">Tạo và đăng vào nhóm</button>`);
  setTimeout(()=>$('#iT')?.focus(),60);
 }
-async function sendMsg(){const t=$('#msgIn');const x=t.value.trim();if(!x)return;if(!isQL()&&SCMD.test(x)){smartGo(x);return}const cv=UI.cv;UI.drafts[cv]='';t.value='';$('#pm')?.classList.remove('on');const r=await act('msg',{cv,txt:x});if(!r){UI.drafts[cv]=x;render()}$('#msgIn')?.focus()}
+async function sendMsg(){const t=$('#msgIn');const x=t.value.trim();if(!x)return;if((isSR()||isNPP())&&SCMD.test(x)){smartGo(x);return}const cv=UI.cv;UI.drafts[cv]='';t.value='';$('#pm')?.classList.remove('on');const r=await act('msg',{cv,txt:x});if(!r){UI.drafts[cv]=x;render()}$('#msgIn')?.focus()}
 async function sendTh(){const t=$('#thIn');const x=t.value.trim();if(!x)return;const th=UI.th;UI.drafts[th]='';t.value='';const r=await act('reply',{th,txt:x});if(!r){UI.drafts[th]=x;render()}$('#thIn')?.focus()}
 
 /* ---------- /lên đơn: gõ tắt trong chat ---------- */
@@ -187,7 +186,7 @@ const smWho=()=>isSR()?ME.who:null;
 function smBest(g){const nm=SM.norm(g.outlet);if(!nm)return{c:[],pick:null};const pk=(UI.smPick||{})[nm];const c=SM.outlets(g.outlet,OUTS,smWho(),6);
  const pick=pk&&outById[pk]?pk:c.length&&(SM.norm(c[0][1])===nm||c.length===1)?c[0][0]:null;return{c,pick}}
 function smartUI(){if(!SM)return;const i=$('#msgIn'),g=$('#gh'),p=$('#smp');if(!i||!g||!p)return;const v=i.value;let ghost='',chips='',prev='';
- if(isQL()||!v.startsWith('/')){g.innerHTML='';p.innerHTML='';p.classList.remove('on');return}
+ if(!(isSR()||isNPP())||!v.startsWith('/')){g.innerHTML='';p.innerHTML='';p.classList.remove('on');return}
  if(!SCMD.test(v)){const n=SM.norm(v.slice(1));if('len don'.startsWith(n)||'ld'.startsWith(n)){ghost=v.length<SFULL.length?SFULL.slice(v.length).trimEnd()+' [tên outlet] [số thùng] [SKU]':'';chips=`<button data-smc="1">/lên đơn</button><span class="note">Tab để chọn</span>`}}
  else{const body=v.replace(SCMD,'');const sp=/\s$/.test(v);const G=SM.parse(body);const L=G[G.length-1];
   if(!body.trim())ghost=(sp?'':' ')+'[tên outlet] [số thùng] [SKU] …';
@@ -297,7 +296,7 @@ function vOrders(){
  <button class="kpi r" data-kf="st:bad"><small>Bị chặn · từ chối</small><b class="num">${mine.filter(o=>o.st==='blk'||o.st==='rej').length}</b></button>
  <button class="kpi" data-kf="st:nokey"><small>Đã duyệt, chưa key</small><b class="num">${mine.filter(o=>o.st==='ok'&&!o.keyed).length}</b></button>
  <button class="kpi" data-kf="st:ret"><small>Thùng trả · giao thiếu</small><b class="num">${fmt(mine.reduce((a,o)=>a+(o.st==='ok'?orderRet(o):0),0))}</b></button></div>
- ${isMgr()&&P.length?`<h3 style="margin:4px 0 10px;font-size:16px">Đơn chờ duyệt</h3><div class="queue">${P.map(o=>ordCard(o.id)).join('')}</div>`:''}
+ ${isNPP()&&P.length?`<h3 style="margin:4px 0 10px;font-size:16px">Đơn chờ duyệt</h3><div class="queue">${P.map(o=>ordCard(o.id)).join('')}</div>`:''}
  <div class="row" style="margin-bottom:12px">${ST_F.map(([k,n])=>`<button class="chip ${f.st===k?'on':''}" data-of="st:${k}">${n} <b>${mine.filter(o=>stMatch(o,k)).length}</b></button>`).join('')}</div>
  <div class="row" style="margin-bottom:14px">${[['all','Cả tuần'],...days.map(d=>[d,d===todayVN()?'Hôm nay':dshort(d)])].map(([k,n])=>`<button class="chip ${f.d===k?'on':''}" data-of="d:${k}">${n}</button>`).join('')}
  ${isSR()?'':`<select id="ofWho" aria-label="Lọc người bán"><option value="all">Mọi người bán</option>${PEOPLE().map(p=>`<option value="${esc(p.k)}" ${f.who===p.k?'selected':''}>${esc(p.n)}</option>`).join('')}</select>`}
@@ -321,9 +320,8 @@ function openOrder(id,mode){const o=ST.orders.find(x=>x.id===id);if(!o||o.other)
  ret?`<button class="btn" data-open="${o.id}">Huỷ</button><button class="btn p" data-act="doRet" data-id="${o.id}">Xác nhận trả hàng</button>`
  :ed?`<button class="btn" data-open="${o.id}">Huỷ</button><button class="btn p" data-act="doEdit" data-id="${o.id}">Duyệt với số này</button>`
  :[`<button class="btn" data-act="toTh" data-id="${o.id}">Nhắn về đơn này</button>`,
-  o.st==='ok'&&isMgr()?`<button class="btn" data-act="ret" data-id="${o.id}">Trả hàng</button>`:'',
-  o.st==='pend'&&isMgr()?`<button class="btn" data-act="rej" data-id="${o.id}">Từ chối</button><button class="btn" data-act="apprEdit" data-id="${o.id}">Sửa số</button><button class="btn p" data-act="appr" data-id="${o.id}">Duyệt</button>`:'',
-  o.st==='pend'&&isSR()&&o.who===ME.who?`<button class="btn" data-act="cancel" data-id="${o.id}">Huỷ đơn</button>`:'',
+  o.st==='ok'&&isNPP()?`<button class="btn" data-act="ret" data-id="${o.id}">Trả hàng</button>`:'',
+  o.st==='pend'&&isNPP()?`<button class="btn" data-act="rej" data-id="${o.id}">Từ chối</button><button class="btn" data-act="apprEdit" data-id="${o.id}">Sửa số</button><button class="btn p" data-act="appr" data-id="${o.id}">Duyệt</button>`:'',
   (o.st==='blk'||o.st==='rej')&&own?`<button class="btn p" data-act="fix" data-id="${o.id}">Sửa và gửi lại</button>`:''].join(''));
 }
 

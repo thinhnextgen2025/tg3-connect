@@ -1,4 +1,4 @@
-const V = '20261208e';
+const V = '20261208f';
 /* TG3 Connect · bản github.io: đăng nhập Firebase, đọc dữ liệu đã lọc, gửi thao tác cho VPS kiểm. */
 import { initializeApp } from './fbsdk/firebase-app.js';
 import { getAuth, onAuthStateChanged, signOut, reauthenticateWithCredential, EmailAuthProvider, updatePassword } from './fbsdk/firebase-auth.js';
