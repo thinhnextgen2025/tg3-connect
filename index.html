@@ -2,27 +2,24 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#0a7a3a">
+<meta name="theme-color" content="#0B8137">
 <title>TG3 Connect</title>
 <link rel="icon" href="icon.svg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261208f">
+<link rel="stylesheet" href="css/app.css?v=202612081612">
 </head>
 <body>
-<div class="app">
- <nav class="side" id="side" aria-label="Điều hướng"></nav>
- <div class="main" id="mainWrap">
-  <div class="top" id="top"></div>
-  <main class="wrap" id="main"><div class="empty">Đang tải…</div></main>
- </div>
-</div>
+<header class="top"><div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#0B8137"/><path d="M18 7l2.6 7.2H28l-6 4.5 2.3 7.3L18 21.6 11.7 26l2.3-7.3-6-4.5h7.4z" fill="#fff"/></svg><b>TG3 Connect</b></div>
+ <nav id="nav" class="nav"></nav><button class="who" id="who" data-a="acct" aria-label="Tài khoản"></button></header>
+<main id="main"><div id="boot" class="boot">Đang tải…</div></main>
 <div class="veil" id="veil"></div>
-<aside class="drw" id="drw" aria-modal="true" role="dialog"><header><h2 id="dT"></h2><button class="x" data-act="close" aria-label="Đóng">×</button></header><div class="db" id="dB"></div><footer id="dF"></footer></aside>
-<div class="mdl" id="mdl" role="dialog" aria-modal="true"></div>
+<aside class="sh" id="sh" role="dialog" aria-modal="true"></aside>
 <div class="toast" id="toast" role="status"></div>
-<script type="module" src="fb.js?v=20261208f"></script>
+<script src="js/logic.js?v=202612081612"></script>
+<script src="js/smart.js?v=202612081612"></script>
+<script type="module" src="js/main.js?v=202612081612"></script>
 </body>
 </html>

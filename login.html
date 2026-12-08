@@ -4,42 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#0B8137">
 <title>Đăng nhập · TG3 Connect</title>
 <link rel="icon" href="icon.svg">
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
-<style>
-body{display:grid;place-items:center;min-height:100%;background:var(--pn);padding:16px}
-.lg{background:var(--bg);border:1px solid var(--ln);border-radius:20px;padding:32px 28px;width:min(400px,100%)}
-.lg h1{font-size:28px;margin:14px 0 4px;letter-spacing:-.01em}
-.lg p{color:var(--mu);margin:0 0 18px;font-size:14.5px}
-.lg label{display:block;font-size:13px;font-weight:600;color:var(--mu);margin:12px 0 4px}
-.lg input{width:100%}
-.lg .btn{width:100%;margin-top:18px}
-.er{color:var(--r);font-size:14px;min-height:20px;margin-top:10px}
-</style>
+<link rel="stylesheet" href="css/app.css?v=202612081612">
 </head>
-<body>
+<body class="lgb">
 <form class="lg" id="f">
- <svg width="48" height="48" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#0a7a3a"/><path d="M18 7l2.6 7.2H28l-6 4.5 2.3 7.3L18 21.6 11.7 26l2.3-7.3-6-4.5h7.4z" fill="#fff"/></svg>
- <h1>TG3 Connect</h1>
- <p>Đơn hàng và trao đổi giữa NPP TG3 và đội bán hàng</p>
- <label for="u">Tài khoản</label><input id="u" autocomplete="username" autocapitalize="none" spellcheck="false" required>
- <label for="p">Mật khẩu</label><input id="p" type="password" autocomplete="current-password" required>
+ <svg width="52" height="52" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#0B8137"/><path d="M18 7l2.6 7.2H28l-6 4.5 2.3 7.3L18 21.6 11.7 26l2.3-7.3-6-4.5h7.4z" fill="#fff"/></svg>
+ <h1>TG3 Connect</h1><p>NPP TG3 và sales · lên đơn, duyệt đơn, trao đổi</p>
+ <label class="lb">Tài khoản<input id="u" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+ <label class="lb">Mật khẩu<input id="p" type="password" autocomplete="current-password" required></label>
  <button class="btn p" id="b">Đăng nhập</button>
  <div class="er" id="er" role="alert"></div>
- <p style="margin:6px 0 0;font-size:13px">Chưa có tài khoản hoặc quên mật khẩu: nhắn anh Thịnh (SS) cấp lại.</p>
+ <p class="mu sm">Quên mật khẩu: nhắn anh Thịnh (SS) cấp lại.</p>
 </form>
 <script type="module">
-import { initializeApp } from './fbsdk/firebase-app.js';
-import { getAuth, signInWithEmailAndPassword } from './fbsdk/firebase-auth.js';
-import { CFG, EMAIL } from './cfg.js';
-const auth = getAuth(initializeApp(CFG, 'tg3'));
-if(new URLSearchParams(location.search).get('e')==='noacc')document.getElementById('er').textContent='Tài khoản này không có quyền vào TG3 Connect. Đăng nhập bằng tài khoản TG3.';
-document.getElementById('f').addEventListener('submit',async e=>{e.preventDefault();const b=document.getElementById('b'),er=document.getElementById('er');b.disabled=true;er.textContent='';
- const u=document.getElementById('u').value.trim().toLowerCase();
- try{await signInWithEmailAndPassword(auth,EMAIL(u),document.getElementById('p').value);location.href='./'}
- catch(x){er.textContent=x.code==='auth/too-many-requests'?'Sai nhiều lần, thử lại sau ít phút':x.code==='auth/network-request-failed'?'Mất kết nối, thử lại':'Sai tài khoản hoặc mật khẩu'}b.disabled=false});
+import { login } from './js/net.js?v=202612081612';
+if (new URLSearchParams(location.search).get('e') === 'noacc') document.getElementById('er').textContent = 'Tài khoản này không có quyền vào TG3 Connect. Đăng nhập bằng tài khoản TG3.';
+document.getElementById('f').addEventListener('submit', async e => { e.preventDefault(); const b = document.getElementById('b'), er = document.getElementById('er'); b.disabled = true; er.textContent = '';
+  try { await login(document.getElementById('u').value.trim().toLowerCase(), document.getElementById('p').value); location.href = './'; } catch (x) { er.textContent = x.message; } b.disabled = false; });
 </script>
 </body>
 </html>
