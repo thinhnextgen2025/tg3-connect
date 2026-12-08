@@ -181,12 +181,12 @@ async function sendMsg(){const t=$('#msgIn');const x=t.value.trim();if(!x)return
 async function sendTh(){const t=$('#thIn');const x=t.value.trim();if(!x)return;const th=UI.th;UI.drafts[th]='';t.value='';const r=await act('reply',{th,txt:x});if(!r){UI.drafts[th]=x;render()}$('#thIn')?.focus()}
 
 /* ---------- /lên đơn: gõ tắt trong chat ---------- */
-const SM=window.SMART;const SCMD=/^\/\s*(l[eê]n\s*đ[oơ]n|len\s*don|ld)(\s|$)/i;
+let SM=window.SMART;if(!SM){const x=document.createElement('script');x.src='smart.js?v='+Date.now();x.onload=()=>{SM=window.SMART;try{render()}catch(_){}};document.head.append(x)}const SCMD=/^\/\s*(l[eê]n\s*đ[oơ]n|len\s*don|ld)(\s|$)/i;
 const SFULL='/lên đơn ';
 const smWho=()=>isSR()?ME.who:null;
 function smBest(g){const nm=SM.norm(g.outlet);if(!nm)return{c:[],pick:null};const pk=(UI.smPick||{})[nm];const c=SM.outlets(g.outlet,OUTS,smWho(),6);
  const pick=pk&&outById[pk]?pk:c.length&&(SM.norm(c[0][1])===nm||c.length===1)?c[0][0]:null;return{c,pick}}
-function smartUI(){const i=$('#msgIn'),g=$('#gh'),p=$('#smp');if(!i||!g||!p)return;const v=i.value;let ghost='',chips='',prev='';
+function smartUI(){if(!SM)return;const i=$('#msgIn'),g=$('#gh'),p=$('#smp');if(!i||!g||!p)return;const v=i.value;let ghost='',chips='',prev='';
  if(isQL()||!v.startsWith('/')){g.innerHTML='';p.innerHTML='';p.classList.remove('on');return}
  if(!SCMD.test(v)){const n=SM.norm(v.slice(1));if('len don'.startsWith(n)||'ld'.startsWith(n)){ghost=v.length<SFULL.length?SFULL.slice(v.length).trimEnd()+' [tên outlet] [số thùng] [SKU]':'';chips=`<button data-smc="1">/lên đơn</button><span class="note">Tab để chọn</span>`}}
  else{const body=v.replace(SCMD,'');const sp=/\s$/.test(v);const G=SM.parse(body);const L=G[G.length-1];
@@ -208,7 +208,7 @@ function smPickSku(code){const v=$('#msgIn').value;const re=/(^|\s)(\d+)\s*(th|t
   if(/^(ml|cl|k)\b/i.test(after))continue;if(!m[3]&&['25','33','250','330','355'].includes(m[2])&&(SM.ALIAS[before]||SM.CODE[before]||before==='ru'))continue;last=m}
  smSet(last?v.slice(0,last.index+last[0].length)+' '+code+' ':v.trimEnd()+' '+code+' ')}
 let SMD=null;
-function smartOpen(x){const G=SM.parse(x.replace(SCMD,''));if(!G.length){toast('Gõ: /lên đơn [tên outlet] [số thùng] [SKU]');return}
+function smartOpen(x){if(!SM){toast('Đang tải bộ hiểu đơn, thử lại sau 1 giây');return}const G=SM.parse(x.replace(SCMD,''));if(!G.length){toast('Gõ: /lên đơn [tên outlet] [số thùng] [SKU]');return}
  SMD=G.map(g=>{const b=smBest(g);const o=b.pick?outById[b.pick]:null;const ls={};const miss=[];let gs=[];
   for(const l of g.lines){if(!l.sku){miss.push(`${fmt(l.q)} “${l.words.trim()}”: ${l.miss}`);continue}ls[l.sku]=(ls[l.sku]||0)+l.q;if(l.guess.length)gs.push(`${l.sku} (hiểu là ${l.guess.join(', ')})`)}
   const who=isSR()?ME.who:(o&&o[3])||'';return{rid:'sm'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),raw:g.raw.trim(),name:g.name||g.outlet,c:b.c,out:b.pick||'',who,ph:b.pick?(ST.phones||{})[b.pick]||'':'',ls,miss,gs}});
