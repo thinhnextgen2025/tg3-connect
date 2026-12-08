@@ -1,10 +1,10 @@
-const V = '20261208c';
+const V = '20261208d';
 /* TG3 Connect · bản github.io: đăng nhập Firebase, đọc dữ liệu đã lọc, gửi thao tác cho VPS kiểm. */
 import { initializeApp } from './fbsdk/firebase-app.js';
 import { getAuth, onAuthStateChanged, signOut, reauthenticateWithCredential, EmailAuthProvider, updatePassword } from './fbsdk/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc, onSnapshot, serverTimestamp } from './fbsdk/firebase-firestore.js';
 import { CFG, EMAIL } from './cfg.js';
-const app = initializeApp(CFG), auth = getAuth(app), db = getFirestore(app);
+const app = initializeApp(CFG, 'tg3'), auth = getAuth(app), db = getFirestore(app);
 const unz = async b64 => { const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0)); return JSON.parse(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).text()); };
 let ME = null, ST = null, ver = 0, first, listeners = [];
 const ready = new Promise(r => first = r);
@@ -38,7 +38,7 @@ async function api(p, body) {
 window.NET = { api, onChange: f => listeners.push(f), ver: () => ver };
 onAuthStateChanged(auth, async u => {
   if (!u) { location.replace('login.html'); return; }
-  const s = await getDoc(doc(db, 'me', u.uid)); if (!s.exists()) { document.body.textContent = 'Tài khoản chưa được cấp quyền. Nhắn anh Thịnh.'; return; }
+  const s = await getDoc(doc(db, 'me', u.uid)); if (!s.exists()) { await signOut(auth); location.replace('login.html?e=noacc'); return; }
   ME = s.data();
   onSnapshot(doc(db, 'views', ME.view), async v => { if (!v.exists()) return; try { ST = await unz(v.data().z); } catch (_) { return; } ver++; first(); listeners.forEach(f => f(ver)); }, e => console.error(e));
   for (const src of ['logic.js', 'smart.js', 'app.js']) await new Promise(r => { const x = document.createElement('script'); x.src = src + '?v=' + V; x.onload = r; document.body.append(x); });

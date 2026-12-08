@@ -34,7 +34,8 @@ body{display:grid;place-items:center;min-height:100%;background:var(--pn);paddin
 import { initializeApp } from './fbsdk/firebase-app.js';
 import { getAuth, signInWithEmailAndPassword } from './fbsdk/firebase-auth.js';
 import { CFG, EMAIL } from './cfg.js';
-const auth = getAuth(initializeApp(CFG));
+const auth = getAuth(initializeApp(CFG, 'tg3'));
+if(new URLSearchParams(location.search).get('e')==='noacc')document.getElementById('er').textContent='Tài khoản này không có quyền vào TG3 Connect. Đăng nhập bằng tài khoản TG3.';
 document.getElementById('f').addEventListener('submit',async e=>{e.preventDefault();const b=document.getElementById('b'),er=document.getElementById('er');b.disabled=true;er.textContent='';
  const u=document.getElementById('u').value.trim().toLowerCase();
  try{await signInWithEmailAndPassword(auth,EMAIL(u),document.getElementById('p').value);location.href='./'}
