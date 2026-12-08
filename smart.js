@@ -74,6 +74,7 @@
   const FILL = ['ban', 'cho', 'giao', 'tiec', 'don', 'len', 'bo', 'sung', 'them', 'gui', 'lay', 'dat', 'khach', 'hang', 'a', 'e', 'nhe'];
   const isSkuW = w => !!(CODE[w] || ALIAS[w]) || w === 'la' || w === 'ru';
   function one(text, ctx) {
+    let ph = ''; text = String(text).replace(/(?<!\d)(?:\+?84|0)\d(?:[ .]?\d){8}(?!\d)/, m => { ph = m.replace(/\D/g, ''); return ' '; });
     const words = norm(text).replace(/\n/g, ' ').split(' ').filter(Boolean);
     let k = 0; while (k < words.length && !isQty(words, k)) k++;
     let outWords = words.slice(0, k);
@@ -97,7 +98,7 @@
     let name = '';                                                    // tên giữ dấu như người gõ
     if (outlet) { const ow = String(text).split(/\n/).join(' ').split(/\d/)[0].split(/[\s:*,;\-–]+/).filter(w => norm(w)); while (ow.length && FILL.includes(norm(ow[0]))) ow.shift(); while (ow.length && isSkuW(norm(ow[ow.length - 1])) && pre.length) ow.pop(); if (norm(ow.join(' ')) === outlet) name = ow.join(' '); }
     if (!outlet && extra.length) outlet = extra.join(' ');
-    return { outlet, name: name || outlet, lines, b: lastB };
+    return { outlet, name: name || outlet, ph, lines, b: lastB };
   }
 
   /* cả tin: nhiều outlet (dòng "17. Diễm 30 lmc", hoặc dòng tên rồi các dòng hàng) */

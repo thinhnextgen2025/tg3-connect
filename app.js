@@ -177,7 +177,7 @@ function issueForm(pre={}){
  `<button class="btn" data-act="mclose">Thôi</button><button class="btn p" data-act="mkIss">Tạo và đăng vào nhóm</button>`);
  setTimeout(()=>$('#iT')?.focus(),60);
 }
-async function sendMsg(){const t=$('#msgIn');const x=t.value.trim();if(!x)return;if(!isQL()&&SCMD.test(x)){smartOpen(x);return}const cv=UI.cv;UI.drafts[cv]='';t.value='';$('#pm')?.classList.remove('on');const r=await act('msg',{cv,txt:x});if(!r){UI.drafts[cv]=x;render()}$('#msgIn')?.focus()}
+async function sendMsg(){const t=$('#msgIn');const x=t.value.trim();if(!x)return;if(!isQL()&&SCMD.test(x)){smartGo(x);return}const cv=UI.cv;UI.drafts[cv]='';t.value='';$('#pm')?.classList.remove('on');const r=await act('msg',{cv,txt:x});if(!r){UI.drafts[cv]=x;render()}$('#msgIn')?.focus()}
 async function sendTh(){const t=$('#thIn');const x=t.value.trim();if(!x)return;const th=UI.th;UI.drafts[th]='';t.value='';const r=await act('reply',{th,txt:x});if(!r){UI.drafts[th]=x;render()}$('#thIn')?.focus()}
 
 /* ---------- /lên đơn: gõ tắt trong chat ---------- */
@@ -194,7 +194,7 @@ function smartUI(){if(!SM)return;const i=$('#msgIn'),g=$('#gh'),p=$('#smp');if(!
   else if(!L||!L.lines.length){ghost=sp?'[số thùng] [SKU]':'';const b=L?smBest(L):{c:[]};chips=b.c.map(o=>`<button data-smo="${esc(o[0])}"><b>${esc(o[1])}</b> <small>${esc(o[2])}${o[3]&&o[3]===smWho()?' · tuyến mình':''}</small></button>`).join('')||(L&&L.outlet?'<span class="note">Không thấy outlet trong danh sách · vẫn lên được, NPP sẽ thấy tên bạn gõ</span>':'')}
   else{const ln=L.lines[L.lines.length-1];const w=ln.words.trim();
    if(!w){ghost=(sp?'':' ')+'[SKU] (ken lùn, tiger bạc, lmc…)';chips=SM.skus('').map(k=>`<button data-sms="${k}"><b>${k}</b> <small>${esc(SM.LABEL[k])}</small></button>`).join('')}
-   else{ghost=sp?'[số thùng] [SKU] … · Enter để xem đơn':'';const ks=SM.skus(w);chips=ks.map(k=>`<button data-sms="${k}"><b>${k}</b> <small>${esc(SM.LABEL[k])}</small></button>`).join('')}}
+   else{ghost=sp?'[số thùng] [SKU] … · Enter là gửi':'';const ks=SM.skus(w);chips=ks.map(k=>`<button data-sms="${k}"><b>${k}</b> <small>${esc(SM.LABEL[k])}</small></button>`).join('')}}
   prev=G.filter(x=>x.lines.length).map(x=>{const b=smBest(x);const nm=b.pick?outName(b.pick):(x.name||x.outlet);return `<span class="pv"><b>${esc(nm||'chưa có outlet')}</b>${x.lines.map(l=>l.sku?` ${fmt(l.q)} ${l.sku}${l.guess.length?'<i title="đoán">?</i>':''}`:` <s>${fmt(l.q)} ?</s>`).join(',')}</span>`}).join('')}
  g.innerHTML=esc(v)+(ghost?`<i>${esc(ghost)}</i>`:'');
  p.innerHTML=(prev?`<div class="pvr">${prev}</div>`:'')+(chips?`<div class="chs">${chips}</div>`:'');p.classList.toggle('on',!!(prev||chips))}
@@ -207,34 +207,22 @@ function smPickSku(code){const v=$('#msgIn').value;const re=/(^|\s)(\d+)\s*(th|t
  while((m=re.exec(v))){const after=v.slice(m.index+m[0].length).trimStart();const before=SM.norm(v.slice(0,m.index)).split(' ').pop()||'';
   if(/^(ml|cl|k)\b/i.test(after))continue;if(!m[3]&&['25','33','250','330','355'].includes(m[2])&&(SM.ALIAS[before]||SM.CODE[before]||before==='ru'))continue;last=m}
  smSet(last?v.slice(0,last.index+last[0].length)+' '+code+' ':v.trimEnd()+' '+code+' ')}
-let SMD=null;
-function smartOpen(x){if(!SM){toast('Đang tải bộ hiểu đơn, thử lại sau 1 giây');return}const G=SM.parse(x.replace(SCMD,''));if(!G.length){toast('Gõ: /lên đơn [tên outlet] [số thùng] [SKU]');return}
- SMD=G.map(g=>{const b=smBest(g);const o=b.pick?outById[b.pick]:null;const ls={};const miss=[];let gs=[];
-  for(const l of g.lines){if(!l.sku){miss.push(`${fmt(l.q)} “${l.words.trim()}”: ${l.miss}`);continue}ls[l.sku]=(ls[l.sku]||0)+l.q;if(l.guess.length)gs.push(`${l.sku} (hiểu là ${l.guess.join(', ')})`)}
-  const who=isSR()?ME.who:(o&&o[3])||'';return{rid:'sm'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),raw:g.raw.trim(),name:g.name||g.outlet,c:b.c,out:b.pick||'',who,ph:b.pick?(ST.phones||{})[b.pick]||'':'',ls,miss,gs}});
- smartModal()}
-function smartModal(){const okN=SMD.filter(g=>Object.keys(g.ls).length).length;
- const body=SMD.map((g,i)=>{const P=PK()[g.who];const ck=g.who?check(g.who,g.ls):{lines:Object.entries(g.ls).map(([sku,q])=>({sku,q,why:[]}))};
-  const oo=g.c.filter(o=>o[0]!==g.out);
-  return `<div class="smc" data-i="${i}"><div class="smh"><label>Outlet<select data-smf="out">${g.out?`<option value="${esc(g.out)}">${esc(outName(g.out))} · ${esc(g.out)}</option>`:''}${oo.map(o=>`<option value="${esc(o[0])}">${esc(o[1])} · ${esc(o[2])}</option>`).join('')}<option value="" ${g.out?'':'selected'}>${g.name?'Outlet mới: '+esc(g.name):'Chưa chọn outlet'}</option></select></label>
-  ${isSR()?'':`<label>Người bán<select data-smf="who"><option value="">Chọn SR</option>${SRS().map(p=>`<option value="${esc(p.k)}" ${p.k===g.who?'selected':''}>${esc(p.n)}</option>`).join('')}</select></label>`}
-  <label>SĐT outlet<input type="tel" data-smf="ph" value="${esc(g.ph)}" placeholder="không bắt buộc" maxlength="15"></label></div>
-  <table><thead><tr><th>SKU</th><th class="n">SL</th>${g.who?'<th class="n">Chia còn</th><th class="n">Kho còn</th>':''}<th></th></tr></thead><tbody>${ck.lines.map(l=>`<tr><td><select data-smk="${esc(l.sku)}">${SKUS().map(s=>`<option ${s.k===l.sku?'selected':''}>${esc(s.k)}</option>`).join('')}</select></td><td class="n"><input type="number" min="0" data-smq="${esc(l.sku)}" value="${l.q}" style="width:80px;text-align:right"></td>${g.who?`<td class="n">${isFree(l.sku)?'tự do':fmt(l.cc)}</td><td class="n">${fmt(l.kc)}</td>`:''}<td>${!g.who?'':l.why.length?`<span class="tag t-blk">${l.why.map(w=>w==='chia'?'Vượt chia':'Kho thiếu').join(' + ')}</span>`:'<span class="tag t-ok">Đủ</span>'}</td></tr>`).join('')||'<tr><td colspan="5" class="note">Chưa hiểu được SKU nào</td></tr>'}</tbody></table>
-  ${g.gs.length?`<div class="note" style="color:var(--a)">Em đoán: ${esc(g.gs.join(' · '))}. Kiểm lại SKU.</div>`:''}${g.miss.length?`<div class="note" style="color:var(--r)">Bỏ qua: ${esc(g.miss.join(' · '))}</div>`:''}
-  <div class="note">Tin gốc: “${esc(g.raw)}”</div></div>`}).join('');
- modal('ok',`Xem lại ${SMD.length>1?SMD.length+' đơn':'đơn'} trước khi gửi`,`<div class="smm">${body}</div>`,`<button class="btn" data-act="mclose">Sửa tiếp</button><button class="btn p" data-act="smSend" ${okN?'':'disabled'}>Gửi ${okN>1?okN+' đơn':'đơn'} cho NPP</button>`)}
-async function smartSend(){const todo=SMD.filter(g=>Object.keys(g.ls).length);
- for(const g of todo){if(!g.who){toast('Chọn người bán cho '+(g.out?outName(g.out):g.name||'đơn'));return}if(!g.out&&!g.name&&PK()[g.who]?.g.startsWith('Team')){toast('Chọn outlet');return}}
- const ids=[];for(const g of todo){const r=await act('place',{who:g.who,out:g.out,on:g.out?'':g.name,ph:g.ph,lines:g.ls,note:g.raw,via:'cmd',rid:g.rid});if(!r){smartModal();return}ids.push(r.id);g.ls={}}
- UI.drafts[UI.cv]='';closeAll();const i=$('#msgIn');if(i){i.value='';smartUI()}render();
- const bad=ids.map(id=>ST.orders.find(o=>o.id===id)).filter(o=>o&&o.st==='blk');
- toast(`Đã gửi ${ids.length} đơn${bad.length?` · ${bad.length} đơn bị chặn (vượt chia hoặc kho thiếu)`:''}`)}
-document.addEventListener('change',e=>{const t=e.target;if(!SMD||!t.closest('.smc'))return;const g=SMD[+t.closest('.smc').dataset.i];const f=t.dataset.smf;
- if(f==='out'){g.out=t.value;if(t.value){if(!isSR()&&outById[t.value][3])g.who=outById[t.value][3];g.ph=(ST.phones||{})[t.value]||g.ph}smartModal()}
- else if(f==='who'){g.who=t.value;smartModal()}
- else if(t.dataset.smk){const o=t.dataset.smk,n=t.value;const q=g.ls[o];delete g.ls[o];g.ls[n]=(g.ls[n]||0)+q;smartModal()}});
-document.addEventListener('input',e=>{const t=e.target;if(!SMD||!t.closest||!t.closest('.smc'))return;const g=SMD[+t.closest('.smc').dataset.i];
- if(t.dataset.smf==='ph')g.ph=t.value.trim();else if(t.dataset.smq){const q=Math.max(0,Math.floor(+t.value||0));if(q)g.ls[t.dataset.smq]=q;else delete g.ls[t.dataset.smq]}});
+let SMQ=null;
+/* Enter là gửi luôn, như tin nhắn. Gợi ý chỉ để gõ nhanh. */
+async function smartGo(x,whoPick){if(!SM){toast('Đang tải, thử lại sau 1 giây');return}
+ const G=SM.parse(x.replace(SCMD,''));const skip=[];
+ const L=G.map(g=>{const b=smBest(g);const o=b.pick?outById[b.pick]:null;const ls={};
+  for(const l of g.lines){if(!l.sku){skip.push(`${fmt(l.q)} ${l.words.trim()}`+(l.miss&&l.miss.includes('không có')?' (không có ở NPP)':''));continue}ls[l.sku]=(ls[l.sku]||0)+l.q}
+  return{rid:'sm'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),raw:g.raw.trim(),out:b.pick||'',on:b.pick?'':(g.name||g.outlet),
+   who:isSR()?ME.who:(o&&o[3])||whoPick||'',ph:g.ph||(b.pick?(ST.phones||{})[b.pick]||'':''),ls}}).filter(g=>Object.keys(g.ls).length);
+ if(!L.length){toast('Chưa hiểu SKU nào. Gõ: /lên đơn [outlet] [số thùng] [SKU]');return}
+ if(L.some(g=>!g.out&&!g.on)){toast('Thiếu tên outlet. Gõ: /lên đơn [outlet] [số thùng] [SKU]');return}
+ if(L.some(g=>!g.who)){SMQ=x;const p=$('#smp');p.innerHTML=`<div class="chs"><span class="note">Đơn của SR nào?</span>${SRS().map(s=>`<button data-smw="${esc(s.k)}">${esc(s.n)}</button>`).join('')}</div>`;p.classList.add('on');return}
+ const cv=UI.cv;UI.drafts[cv]='';const i=$('#msgIn');if(i){i.value='';i.style.height='auto';smartUI()}SMQ=null;
+ const ids=[];for(let k=0;k<L.length;k++){const g=L[k];const r=await act('place',{who:g.who,out:g.out,on:g.on,ph:g.ph,lines:g.ls,note:g.raw,via:'cmd',rid:g.rid});
+  if(!r){UI.drafts[cv]='/lên đơn '+L.slice(k).map(z=>z.raw).join('\n');render();return}ids.push(r.id)}
+ const bad=ids.map(id=>ST.orders.find(o=>o.id===id)).filter(o=>o&&o.st==='blk').length;
+ toast((ids.length>1?`Đã lên ${ids.length} đơn`:'Đã lên đơn '+ids[0])+(bad?` · ${bad} đơn bị chặn (vượt chia/kho thiếu)`:'')+(skip.length?` · bỏ qua: ${skip.join(', ')}`:''))}
 
 /* ---------- lên đơn ---------- */
 function vOrder(){
@@ -441,6 +429,7 @@ document.addEventListener('click',async e=>{
  if(d.smc){smSet(SFULL);return}
  if(d.smo){smPickOut(d.smo);return}
  if(d.sms){smPickSku(d.sms);return}
+ if(d.smw){if(SMQ)smartGo(SMQ,d.smw);return}
  if(d.key){const[id,sku,v]=d.key.split('|');await act('key',{id,sku,v:+v},+v?(sku==='*'?'Đã key cả đơn · sales thấy ngay':'Đã key '+sku):'Đã bỏ key '+sku);if($('#drw').classList.contains('on'))openOrder(id);return}
  if(d.dq){setQ(d.dq,(+UI.cart.q[d.dq]||0)+(+d.d)*(e.shiftKey?10:1));return}
  if(d.open!==undefined&&d.open!==''){openOrder(d.open);return}
@@ -470,7 +459,6 @@ document.addEventListener('click',async e=>{
  else if(a==='mback'){UI.mob=false;UI.th=null;render()}
  else if(a==='plus'){$('#pm').classList.toggle('on')}
  else if(a==='sendMsg')sendMsg();
- else if(a==='smSend')smartSend();
  else if(a==='sendTh')sendTh();
  else if(a==='newIss')issueForm({cv:UI.cv});
  else if(a==='refOrd'){const L=ST.orders.filter(o=>canSee(o)).slice(-6).reverse();if(!L.length){toast('Chưa có đơn nào');return}$('#pm').innerHTML=L.map(o=>`<button class="btn s" data-ins="${o.id}">${o.id} · ${esc(pn(o.who))}</button>`).join('')}
