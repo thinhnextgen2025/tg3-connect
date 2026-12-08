@@ -30,6 +30,10 @@ const visPeople=()=>isSR()?PEOPLE().filter(p=>p.k===ME.who):PEOPLE();
 const orderQty=o=>o.lines.reduce((a,l)=>a+l.q,0);
 const orderRet=o=>o.lines.reduce((a,l)=>a+(l.r||0),0);
 const canSee=o=>!isSR()||o.who===ME.who;
+const outOf=o=>o.out?outName(o.out):(o.on||'');
+const phOf=o=>o.ph||(o.out&&(ST.phones||{})[o.out])||'';
+const telH=p=>p?`<a href="tel:${esc(p)}" class="tel">☎ ${esc(p)}</a>`:'';
+const keyN=o=>o.lines.filter(l=>l.k).length;
 const pending=()=>ST.orders.filter(o=>o.st==='pend'&&canSee(o));
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),3000)}
 
@@ -107,11 +111,11 @@ function vChat(){
  <section class="cm"><div class="ch"><button class="btn s back" data-act="mback" aria-label="Quay lại">‹</button>${cvBadge(cv)}<div style="flex:1"><b>${esc(C.n)}</b><span>${esc(C.d)}</span></div>
   <button class="btn s" data-sp="issues">Vấn đề <b>${openIss}</b></button>${isSR()?'':`<button class="btn s" data-sp="queue">Chờ duyệt <b>${pending().length}</b></button>`}</div>
   <div class="ms" id="ms">${body||'<div class="empty">Chưa có tin nhắn</div>'}</div>
-  <div class="cp"><div class="pm" id="pm"><button class="btn s p" data-go="len-don">Lên đơn</button><button class="btn s" data-act="newIss">Tạo vấn đề</button><button class="btn s" data-act="refOrd">Gắn đơn</button></div>
+  <div class="cp"><div class="smp" id="smp"></div><div class="pm" id="pm"><button class="btn s p" data-go="len-don">Lên đơn</button><button class="btn s" data-act="newIss">Tạo vấn đề</button><button class="btn s" data-act="refOrd">Gắn đơn</button></div>
   <div class="qr">${qr.map(x=>`<button data-qr="${esc(x)}">${esc(x)}</button>`).join('')}</div>
-  <div class="cpr"><button class="plus" data-act="plus" aria-label="Thêm">+</button><textarea id="msgIn" rows="1" maxlength="2000" placeholder="Nhắn ${esc(C.n)}… (Enter để gửi)" aria-label="Tin nhắn">${esc(UI.drafts[cv]||'')}</textarea><button class="sendb" data-act="sendMsg" aria-label="Gửi"><svg viewBox="0 0 24 24"><path d="M3 20l18-8L3 4v6l12 2-12 2z"/></svg></button></div></div></section>
+  <div class="cpr"><button class="plus" data-act="plus" aria-label="Thêm">+</button><div class="tw"><div class="gh" id="gh" aria-hidden="true"></div><textarea id="msgIn" rows="1" maxlength="2000" placeholder="Nhắn ${esc(C.n)}…${isQL()?'':' · gõ /lên đơn để lên đơn nhanh'}" aria-label="Tin nhắn">${esc(UI.drafts[cv]||'')}</textarea></div><button class="sendb" data-act="sendMsg" aria-label="Gửi"><svg viewBox="0 0 24 24"><path d="M3 20l18-8L3 4v6l12 2-12 2z"/></svg></button></div></div></section>
  <aside class="sp" id="sp">${spHTML()}</aside></div>`;
- const ms=$('#ms');ms.scrollTop=atBottom?ms.scrollHeight:keep;markSeen(cv);
+ const ms=$('#ms');ms.scrollTop=atBottom?ms.scrollHeight:keep;markSeen(cv);smartUI();
  const tb=$('#thb');if(tb)tb.scrollTop=tb.scrollHeight;
 }
 function txtHTML(t){return esc(t).replace(/\b(DH-\d{4}-\d{3,})\b/g,'<button class="ref" data-open="$1">$1</button>')}
@@ -122,16 +126,22 @@ function msgHTML(m,inThread){
  const mine=m.by===MEID();
  return `<div class="m ${mine?'me':''}">${mine?'':av(m.by,'s')}<div class="bb">${mine?'':`<span class="who">${esc(idName(m.by))}</span>`}<p>${txtHTML(m.txt)}</p><span class="t">${m.at.slice(11)}${m.at.slice(0,10)!==todayVN()?' · '+dshort(m.at):''}</span></div>${inThread?'':`<div class="mact"><button data-mkiss="${m.n}">Tạo vấn đề</button></div>`}</div>`;
 }
+function finHTML(o){const f=T.fin(o);const part=(m,lab)=>{const e=Object.entries(m);return e.length?` · <span class="rt2">${lab}: ${e.map(([k,q])=>(k==='?'?'':esc(k)+' ')+fmt(q)).join(', ')}</span>`:''};
+ return `<div class="ost ${o.st==='ok'?'ok':o.st==='pend'?'pend':'bad'}">Status: <b>${f.t}</b>${o.st==='rej'&&o.why?' · NPP từ chối: '+esc(o.why):''}${part(f.ret,'Trả')}${part(f.short,'Giao thiếu')}${o.st==='ok'?` · <span class="${o.keyed?'kd':''}">Key ${keyN(o)}/${o.lines.length}</span>`:''}</div>`}
+function keyCell(o,l){const can=isMgr()&&o.st==='ok'&&!o.other;const t=l.k?esc(l.k.slice(11)):'';
+ if(l.k)return can?`<button class="kb on" data-key="${o.id}|${esc(l.sku)}|0" title="Bấm để bỏ key">✓ ${t}</button>`:`<span class="kb on">✓ ${t}</span>`;
+ return can?`<button class="kb" data-key="${o.id}|${esc(l.sku)}|1">Key</button>`:`<span class="note">${o.st==='ok'?'chưa key':'—'}</span>`}
 function ordCard(id,inThread){const o=ST.orders.find(x=>x.id===id);if(!o)return `<div class="oc"><header><div><b>Đơn ${esc(id)}</b><span>Đơn của người khác</span></div></header></div>`;
- if(o.other)return `<div class="oc ${o.st}"><header><div><b>Đơn ${esc(o.id)} · ${fmt(orderQty(o))} thùng</b><span>${esc(pn(o.who))} · ${esc(o.at.slice(11))}</span></div>${stTag(o)}</header><div class="note" style="padding:0 14px 10px">${o.lines.map(l=>esc(l.sku)+' '+fmt(l.q)).join(' · ')}</div></div>`;const own=isSR()&&o.who===ME.who;
- let a='';
+ const own=isSR()&&o.who===ME.who;let a='';
+ if(!o.other){
  if(o.st==='pend'&&isMgr())a=`<button class="btn s p" data-act="appr" data-id="${o.id}">Duyệt</button><button class="btn s" data-act="apprEdit" data-id="${o.id}">Sửa số</button><button class="btn s" data-act="rej" data-id="${o.id}">Từ chối</button>`;
  else if(o.st==='pend'&&own)a=`<button class="btn s" data-act="cancel" data-id="${o.id}">Huỷ đơn</button>`;
  else if((o.st==='blk'||o.st==='rej')&&(own||isMgr()))a=`<button class="btn s p" data-act="fix" data-id="${o.id}">${o.st==='blk'?'Sửa về mức còn lại':'Sửa và gửi lại'}</button>`;
- return `<div class="oc ${o.st}"><header><div><b>Đơn ${o.id} · ${fmt(orderQty(o))} thùng</b><span>${esc(pn(o.who))}${o.out?' → '+esc(outName(o.out)):''} · ${o.at.slice(11)}</span></div>${stTag(o)}</header>
- <table><thead><tr><th>SKU</th><th class="n">Thùng</th><th class="n">Chia còn</th><th class="n">Kho còn</th></tr></thead><tbody>${o.lines.map(l=>`<tr><td><b>${esc(l.sku)}</b>${l.why&&l.why.length?` <span class="why">${l.why.map(w=>w==='chia'?'vượt chia':'kho thiếu').join(', ')}</span>`:''}</td><td class="n">${l.q0&&l.q0!==l.q?`<s class="note">${fmt(l.q0)}</s> `:''}${fmt(l.q)}</td><td class="n">${isFree(l.sku)?'tự do':fmt(l.cc)}</td><td class="n">${fmt(l.kc)}</td></tr>`).join('')}</tbody></table>
- ${o.st==='rej'&&o.why?`<div class="note" style="padding:0 14px 8px;color:var(--r)">Lý do: ${esc(o.why)}</div>`:''}
- <footer>${a}${inThread?'':`<button class="btn s rc" data-th="o:${o.id}">${rcTxt('o:'+o.id)}</button>`}</footer></div>`}
+ else if(o.st==='ok'&&isMgr())a=`${o.keyed?'':`<button class="btn s p" data-key="${o.id}|*|1">Key cả đơn</button>`}<button class="btn s" data-act="ret" data-id="${o.id}">Trả · giao thiếu</button>`;}
+ return `<div class="oc ${o.st}"><header><div><b>${esc(pn(o.who))} · ${esc(outOf(o)||'—')} · ${o.id}</b><span>${telH(phOf(o))||'<span class="note">chưa có SĐT</span>'} · ${o.at.slice(11)} · ${fmt(orderQty(o))} thùng</span></div>${stTag(o)}</header>
+ <table><thead><tr><th>SKU</th><th class="n">SL</th><th class="n">Key</th></tr></thead><tbody>${o.lines.map(l=>`<tr><td><b>${esc(l.sku)}</b>${l.why&&l.why.length?` <span class="why">${l.why.map(w=>w==='chia'?'vượt chia':'kho thiếu').join(', ')}</span>`:''}</td><td class="n">${l.q0&&l.q0!==l.q?`<s class="note">${fmt(l.q0)}</s> `:''}${fmt(l.q)}</td><td class="n">${keyCell(o,l)}</td></tr>`).join('')}</tbody></table>
+ ${finHTML(o)}
+ ${a||!inThread&&!o.other?`<footer>${a}${inThread||o.other?'':`<button class="btn s rc" data-th="o:${o.id}">${rcTxt('o:'+o.id)}</button>`}</footer>`:''}</div>`}
 function issCard(id,inThread){const v=ST.issues.find(x=>x.id===id);if(!v)return'';const can=isMgr()||v.owner===MEID()||v.by===MEID();
  return `<div class="ic2 ${v.st}"><header><div><b>${esc(v.title)}</b><span>Vấn đề ${v.id} · ${esc(v.kind)}${v.rep==='week'?' · lặp hằng tuần':''}</span></div><span class="tag ${v.st==='done'?'t-ok':v.st==='doing'?'t-doing':'t-pend'}">${T.IST[v.st]}</span></header>
  <div class="meta"><span>Phụ trách <b>${esc(idName(v.owner))}</b></span><span>Hạn <b style="color:${late(v)?'var(--r)':'inherit'}">${dueTxt(v.due)}</b></span>${v.oid?`<span>Đơn <button class="ref" data-open="${esc(v.oid)}">${esc(v.oid)}</button></span>`:''}<span>Tạo bởi ${esc(idName(v.by))}</span></div>
@@ -167,8 +177,64 @@ function issueForm(pre={}){
  `<button class="btn" data-act="mclose">Thôi</button><button class="btn p" data-act="mkIss">Tạo và đăng vào nhóm</button>`);
  setTimeout(()=>$('#iT')?.focus(),60);
 }
-async function sendMsg(){const t=$('#msgIn');const x=t.value.trim();if(!x)return;const cv=UI.cv;UI.drafts[cv]='';t.value='';$('#pm')?.classList.remove('on');const r=await act('msg',{cv,txt:x});if(!r){UI.drafts[cv]=x;render()}$('#msgIn')?.focus()}
+async function sendMsg(){const t=$('#msgIn');const x=t.value.trim();if(!x)return;if(!isQL()&&SCMD.test(x)){smartOpen(x);return}const cv=UI.cv;UI.drafts[cv]='';t.value='';$('#pm')?.classList.remove('on');const r=await act('msg',{cv,txt:x});if(!r){UI.drafts[cv]=x;render()}$('#msgIn')?.focus()}
 async function sendTh(){const t=$('#thIn');const x=t.value.trim();if(!x)return;const th=UI.th;UI.drafts[th]='';t.value='';const r=await act('reply',{th,txt:x});if(!r){UI.drafts[th]=x;render()}$('#thIn')?.focus()}
+
+/* ---------- /lên đơn: gõ tắt trong chat ---------- */
+const SM=window.SMART;const SCMD=/^\/\s*(l[eê]n\s*đ[oơ]n|len\s*don|ld)(\s|$)/i;
+const SFULL='/lên đơn ';
+const smWho=()=>isSR()?ME.who:null;
+function smBest(g){const nm=SM.norm(g.outlet);if(!nm)return{c:[],pick:null};const pk=(UI.smPick||{})[nm];const c=SM.outlets(g.outlet,OUTS,smWho(),6);
+ const pick=pk&&outById[pk]?pk:c.length&&(SM.norm(c[0][1])===nm||c.length===1)?c[0][0]:null;return{c,pick}}
+function smartUI(){const i=$('#msgIn'),g=$('#gh'),p=$('#smp');if(!i||!g||!p)return;const v=i.value;let ghost='',chips='',prev='';
+ if(isQL()||!v.startsWith('/')){g.innerHTML='';p.innerHTML='';p.classList.remove('on');return}
+ if(!SCMD.test(v)){const n=SM.norm(v.slice(1));if('len don'.startsWith(n)||'ld'.startsWith(n)){ghost=v.length<SFULL.length?SFULL.slice(v.length).trimEnd()+' [tên outlet] [số thùng] [SKU]':'';chips=`<button data-smc="1">/lên đơn</button><span class="note">Tab để chọn</span>`}}
+ else{const body=v.replace(SCMD,'');const sp=/\s$/.test(v);const G=SM.parse(body);const L=G[G.length-1];
+  if(!body.trim())ghost=(sp?'':' ')+'[tên outlet] [số thùng] [SKU] …';
+  else if(!L||!L.lines.length){ghost=sp?'[số thùng] [SKU]':'';const b=L?smBest(L):{c:[]};chips=b.c.map(o=>`<button data-smo="${esc(o[0])}"><b>${esc(o[1])}</b> <small>${esc(o[2])}${o[3]&&o[3]===smWho()?' · tuyến mình':''}</small></button>`).join('')||(L&&L.outlet?'<span class="note">Không thấy outlet trong danh sách · vẫn lên được, NPP sẽ thấy tên bạn gõ</span>':'')}
+  else{const ln=L.lines[L.lines.length-1];const w=ln.words.trim();
+   if(!w){ghost=(sp?'':' ')+'[SKU] (ken lùn, tiger bạc, lmc…)';chips=SM.skus('').map(k=>`<button data-sms="${k}"><b>${k}</b> <small>${esc(SM.LABEL[k])}</small></button>`).join('')}
+   else{ghost=sp?'[số thùng] [SKU] … · Enter để xem đơn':'';const ks=SM.skus(w);chips=ks.map(k=>`<button data-sms="${k}"><b>${k}</b> <small>${esc(SM.LABEL[k])}</small></button>`).join('')}}
+  prev=G.filter(x=>x.lines.length).map(x=>{const b=smBest(x);const nm=b.pick?outName(b.pick):(x.name||x.outlet);return `<span class="pv"><b>${esc(nm||'chưa có outlet')}</b>${x.lines.map(l=>l.sku?` ${fmt(l.q)} ${l.sku}${l.guess.length?'<i title="đoán">?</i>':''}`:` <s>${fmt(l.q)} ?</s>`).join(',')}</span>`}).join('')}
+ g.innerHTML=esc(v)+(ghost?`<i>${esc(ghost)}</i>`:'');
+ p.innerHTML=(prev?`<div class="pvr">${prev}</div>`:'')+(chips?`<div class="chs">${chips}</div>`:'');p.classList.toggle('on',!!(prev||chips))}
+function smSet(v){const i=$('#msgIn');i.value=v;UI.drafts[UI.cv]=v;i.focus();i.setSelectionRange(v.length,v.length);i.style.height='auto';i.style.height=Math.min(140,i.scrollHeight)+'px';smartUI()}
+function smPickOut(code){const i=$('#msgIn');const v=i.value;const o=outById[code];if(!o)return;UI.smPick=UI.smPick||{};UI.smPick[SM.norm(o[1])]=code;
+ const k=v.lastIndexOf('\n');const head=k>=0?v.slice(0,k+1):'';let line=k>=0?v.slice(k+1):v;let pre='';
+ if(k<0){const m=line.match(SCMD);pre=line.slice(0,m.index+m[0].length).trimEnd()+' ';line=line.slice(pre.length)}
+ const num=(line.match(/^\s*\d+\s*[.)]\s*/)||[''])[0];smSet(head+pre+num+o[1]+' ')}
+function smPickSku(code){const v=$('#msgIn').value;const re=/(^|\s)(\d+)\s*(th|t|thùng|thung)?(?=\s|$)/gi;let m,last=null;
+ while((m=re.exec(v))){const after=v.slice(m.index+m[0].length).trimStart();const before=SM.norm(v.slice(0,m.index)).split(' ').pop()||'';
+  if(/^(ml|cl|k)\b/i.test(after))continue;if(!m[3]&&['25','33','250','330','355'].includes(m[2])&&(SM.ALIAS[before]||SM.CODE[before]||before==='ru'))continue;last=m}
+ smSet(last?v.slice(0,last.index+last[0].length)+' '+code+' ':v.trimEnd()+' '+code+' ')}
+let SMD=null;
+function smartOpen(x){const G=SM.parse(x.replace(SCMD,''));if(!G.length){toast('Gõ: /lên đơn [tên outlet] [số thùng] [SKU]');return}
+ SMD=G.map(g=>{const b=smBest(g);const o=b.pick?outById[b.pick]:null;const ls={};const miss=[];let gs=[];
+  for(const l of g.lines){if(!l.sku){miss.push(`${fmt(l.q)} “${l.words.trim()}”: ${l.miss}`);continue}ls[l.sku]=(ls[l.sku]||0)+l.q;if(l.guess.length)gs.push(`${l.sku} (hiểu là ${l.guess.join(', ')})`)}
+  const who=isSR()?ME.who:(o&&o[3])||'';return{rid:'sm'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),raw:g.raw.trim(),name:g.name||g.outlet,c:b.c,out:b.pick||'',who,ph:b.pick?(ST.phones||{})[b.pick]||'':'',ls,miss,gs}});
+ smartModal()}
+function smartModal(){const okN=SMD.filter(g=>Object.keys(g.ls).length).length;
+ const body=SMD.map((g,i)=>{const P=PK()[g.who];const ck=g.who?check(g.who,g.ls):{lines:Object.entries(g.ls).map(([sku,q])=>({sku,q,why:[]}))};
+  const oo=g.c.filter(o=>o[0]!==g.out);
+  return `<div class="smc" data-i="${i}"><div class="smh"><label>Outlet<select data-smf="out">${g.out?`<option value="${esc(g.out)}">${esc(outName(g.out))} · ${esc(g.out)}</option>`:''}${oo.map(o=>`<option value="${esc(o[0])}">${esc(o[1])} · ${esc(o[2])}</option>`).join('')}<option value="" ${g.out?'':'selected'}>${g.name?'Outlet mới: '+esc(g.name):'Chưa chọn outlet'}</option></select></label>
+  ${isSR()?'':`<label>Người bán<select data-smf="who"><option value="">Chọn SR</option>${SRS().map(p=>`<option value="${esc(p.k)}" ${p.k===g.who?'selected':''}>${esc(p.n)}</option>`).join('')}</select></label>`}
+  <label>SĐT outlet<input type="tel" data-smf="ph" value="${esc(g.ph)}" placeholder="không bắt buộc" maxlength="15"></label></div>
+  <table><thead><tr><th>SKU</th><th class="n">SL</th>${g.who?'<th class="n">Chia còn</th><th class="n">Kho còn</th>':''}<th></th></tr></thead><tbody>${ck.lines.map(l=>`<tr><td><select data-smk="${esc(l.sku)}">${SKUS().map(s=>`<option ${s.k===l.sku?'selected':''}>${esc(s.k)}</option>`).join('')}</select></td><td class="n"><input type="number" min="0" data-smq="${esc(l.sku)}" value="${l.q}" style="width:80px;text-align:right"></td>${g.who?`<td class="n">${isFree(l.sku)?'tự do':fmt(l.cc)}</td><td class="n">${fmt(l.kc)}</td>`:''}<td>${!g.who?'':l.why.length?`<span class="tag t-blk">${l.why.map(w=>w==='chia'?'Vượt chia':'Kho thiếu').join(' + ')}</span>`:'<span class="tag t-ok">Đủ</span>'}</td></tr>`).join('')||'<tr><td colspan="5" class="note">Chưa hiểu được SKU nào</td></tr>'}</tbody></table>
+  ${g.gs.length?`<div class="note" style="color:var(--a)">Em đoán: ${esc(g.gs.join(' · '))}. Kiểm lại SKU.</div>`:''}${g.miss.length?`<div class="note" style="color:var(--r)">Bỏ qua: ${esc(g.miss.join(' · '))}</div>`:''}
+  <div class="note">Tin gốc: “${esc(g.raw)}”</div></div>`}).join('');
+ modal('ok',`Xem lại ${SMD.length>1?SMD.length+' đơn':'đơn'} trước khi gửi`,`<div class="smm">${body}</div>`,`<button class="btn" data-act="mclose">Sửa tiếp</button><button class="btn p" data-act="smSend" ${okN?'':'disabled'}>Gửi ${okN>1?okN+' đơn':'đơn'} cho NPP</button>`)}
+async function smartSend(){const todo=SMD.filter(g=>Object.keys(g.ls).length);
+ for(const g of todo){if(!g.who){toast('Chọn người bán cho '+(g.out?outName(g.out):g.name||'đơn'));return}if(!g.out&&!g.name&&PK()[g.who]?.g.startsWith('Team')){toast('Chọn outlet');return}}
+ const ids=[];for(const g of todo){const r=await act('place',{who:g.who,out:g.out,on:g.out?'':g.name,ph:g.ph,lines:g.ls,note:g.raw,via:'cmd',rid:g.rid});if(!r){smartModal();return}ids.push(r.id);g.ls={}}
+ UI.drafts[UI.cv]='';closeAll();const i=$('#msgIn');if(i){i.value='';smartUI()}render();
+ const bad=ids.map(id=>ST.orders.find(o=>o.id===id)).filter(o=>o&&o.st==='blk');
+ toast(`Đã gửi ${ids.length} đơn${bad.length?` · ${bad.length} đơn bị chặn (vượt chia hoặc kho thiếu)`:''}`)}
+document.addEventListener('change',e=>{const t=e.target;if(!SMD||!t.closest('.smc'))return;const g=SMD[+t.closest('.smc').dataset.i];const f=t.dataset.smf;
+ if(f==='out'){g.out=t.value;if(t.value){if(!isSR()&&outById[t.value][3])g.who=outById[t.value][3];g.ph=(ST.phones||{})[t.value]||g.ph}smartModal()}
+ else if(f==='who'){g.who=t.value;smartModal()}
+ else if(t.dataset.smk){const o=t.dataset.smk,n=t.value;const q=g.ls[o];delete g.ls[o];g.ls[n]=(g.ls[n]||0)+q;smartModal()}});
+document.addEventListener('input',e=>{const t=e.target;if(!SMD||!t.closest||!t.closest('.smc'))return;const g=SMD[+t.closest('.smc').dataset.i];
+ if(t.dataset.smf==='ph')g.ph=t.value.trim();else if(t.dataset.smq){const q=Math.max(0,Math.floor(+t.value||0));if(q)g.ls[t.dataset.smq]=q;else delete g.ls[t.dataset.smq]}});
 
 /* ---------- lên đơn ---------- */
 function vOrder(){
@@ -229,11 +295,11 @@ function fixOrder(id){const o=ST.orders.find(x=>x.id===id);if(!o)return;const ck
  toast(Object.keys(q).length?'Đã đưa đơn về mức còn lại · kiểm rồi bấm Gửi':'Không còn số nào để giao cho các SKU này');}
 
 /* ---------- đơn hàng ---------- */
-const ST_F=[['all','Tất cả'],['pend','Chờ duyệt'],['ok','Đã duyệt'],['rej','Từ chối'],['blk','Bị chặn'],['cancel','Đã huỷ'],['ret','Có trả hàng']];
-const stMatch=(o,k)=>k==='all'||(k==='ret'?orderRet(o)>0:k==='bad'?(o.st==='blk'||o.st==='rej'):o.st===k);
+const ST_F=[['all','Tất cả'],['pend','Chờ duyệt'],['ok','Đã duyệt'],['nokey','Chưa key'],['rej','Từ chối'],['blk','Bị chặn'],['cancel','Đã huỷ'],['ret','Có trả hàng'],['short','Giao thiếu']];
+const stMatch=(o,k)=>k==='all'||(k==='ret'?orderRet(o)>0:k==='bad'?(o.st==='blk'||o.st==='rej'):k==='nokey'?(o.st==='ok'&&!o.keyed):k==='short'?Object.keys(T.fin(o).short).length>0:o.st===k);
 function filtOrders(){const f=UI.of;const q=f.q.toLowerCase();
  return ST.orders.filter(o=>canSee(o)&&(f.who==='all'||o.who===f.who)&&(f.d==='all'||o.at.startsWith(f.d))&&stMatch(o,f.st)&&
-  (!q||(o.id+' '+pn(o.who)+' '+outName(o.out)+' '+o.lines.map(l=>l.sku).join(' ')).toLowerCase().includes(q))).sort((a,b)=>b.at.localeCompare(a.at)||b.id.localeCompare(a.id))}
+  (!q||(o.id+' '+pn(o.who)+' '+outOf(o)+' '+(o.out||'')+' '+phOf(o)+' '+o.lines.map(l=>l.sku).join(' ')).toLowerCase().includes(q))).sort((a,b)=>b.at.localeCompare(a.at)||b.id.localeCompare(a.id))}
 function vOrders(){
  const f=UI.of;const mine=ST.orders.filter(canSee);const td=mine.filter(o=>o.at.startsWith(todayVN()));const L=filtOrders();const P=pending();
  const days=[...new Set(mine.map(o=>o.at.slice(0,10)))].sort().slice(-6);
@@ -241,23 +307,24 @@ function vOrders(){
  <button class="kpi a" data-kf="st:pend"><small>Chờ NPP duyệt</small><b class="num">${P.length}</b></button>
  <button class="kpi g" data-kf="d:${todayVN()}"><small>Đã duyệt hôm nay · thùng</small><b class="num">${fmt(td.filter(o=>o.st==='ok').reduce((a,o)=>a+orderQty(o),0))}</b></button>
  <button class="kpi r" data-kf="st:bad"><small>Bị chặn · từ chối</small><b class="num">${mine.filter(o=>o.st==='blk'||o.st==='rej').length}</b></button>
- <button class="kpi" data-kf="st:ret"><small>Thùng trả lại</small><b class="num">${fmt(mine.reduce((a,o)=>a+(o.st==='ok'?orderRet(o):0),0))}</b></button></div>
+ <button class="kpi" data-kf="st:nokey"><small>Đã duyệt, chưa key</small><b class="num">${mine.filter(o=>o.st==='ok'&&!o.keyed).length}</b></button>
+ <button class="kpi" data-kf="st:ret"><small>Thùng trả · giao thiếu</small><b class="num">${fmt(mine.reduce((a,o)=>a+(o.st==='ok'?orderRet(o):0),0))}</b></button></div>
  ${isMgr()&&P.length?`<h3 style="margin:4px 0 10px;font-size:16px">Đơn chờ duyệt</h3><div class="queue">${P.map(o=>ordCard(o.id)).join('')}</div>`:''}
  <div class="row" style="margin-bottom:12px">${ST_F.map(([k,n])=>`<button class="chip ${f.st===k?'on':''}" data-of="st:${k}">${n} <b>${mine.filter(o=>stMatch(o,k)).length}</b></button>`).join('')}</div>
  <div class="row" style="margin-bottom:14px">${[['all','Cả tuần'],...days.map(d=>[d,d===todayVN()?'Hôm nay':dshort(d)])].map(([k,n])=>`<button class="chip ${f.d===k?'on':''}" data-of="d:${k}">${n}</button>`).join('')}
  ${isSR()?'':`<select id="ofWho" aria-label="Lọc người bán"><option value="all">Mọi người bán</option>${PEOPLE().map(p=>`<option value="${esc(p.k)}" ${f.who===p.k?'selected':''}>${esc(p.n)}</option>`).join('')}</select>`}
  <input type="search" id="ofQ" placeholder="Tìm mã đơn, outlet, SKU" value="${esc(f.q)}" aria-label="Tìm đơn" style="flex:1;min-width:180px">
  <button class="btn s" data-act="dlOrders">Tải Excel (CSV)</button></div>
- <div class="card scroll"><table class="stack"><thead><tr><th>Mã đơn</th><th>Lúc</th><th>Người bán</th><th>Outlet</th><th>SKU</th><th class="n">Thùng</th><th>Trạng thái</th></tr></thead><tbody>
- ${L.slice(0,300).map(o=>`<tr class="click" data-open="${o.id}"><td data-l="Mã đơn"><b>${o.id}</b></td><td data-l="Lúc" class="num" style="white-space:nowrap">${dshort(o.at)} ${o.at.slice(11)}</td><td data-l="Người bán">${esc(pn(o.who))}</td><td data-l="Outlet">${o.out?esc(outName(o.out)):'<span class="note">—</span>'}</td><td data-l="SKU">${o.lines.map(l=>esc(l.sku)).join(', ')}</td><td class="n" data-l="Thùng">${fmt(orderQty(o))}</td><td data-l="Trạng thái">${stTag(o)}</td></tr>`).join('')||`<tr><td colspan="7"><div class="empty">Chưa có đơn nào${f.st!=='all'||f.d!=='all'||f.q?' khớp bộ lọc':''}</div></td></tr>`}
+ <div class="card scroll"><table class="stack"><thead><tr><th>Mã đơn</th><th>Lúc</th><th>Người bán</th><th>Outlet</th><th>SĐT</th><th>SKU</th><th class="n">Thùng</th><th class="n">Key</th><th>Trạng thái</th><th>Status</th></tr></thead><tbody>
+ ${L.slice(0,300).map(o=>`<tr class="click" data-open="${o.id}"><td data-l="Mã đơn"><b>${o.id}</b></td><td data-l="Lúc" class="num" style="white-space:nowrap">${dshort(o.at)} ${o.at.slice(11)}</td><td data-l="Người bán">${esc(pn(o.who))}</td><td data-l="Outlet">${outOf(o)?esc(outOf(o))+(o.out?'':' <span class="note">(mới)</span>'):'<span class="note">—</span>'}</td><td data-l="SĐT">${telH(phOf(o))||'<span class="note">—</span>'}</td><td data-l="SKU">${o.lines.map(l=>esc(l.sku)+' '+fmt(l.q)).join(', ')}</td><td class="n" data-l="Thùng">${fmt(orderQty(o))}</td><td class="n" data-l="Key">${o.st!=='ok'?'<span class="note">—</span>':o.keyed?'<span class="tag t-ok">✓ Đủ</span>':`<span class="tag t-pend">${keyN(o)}/${o.lines.length}</span>`}</td><td data-l="Trạng thái">${stTag(o)}</td><td data-l="Status">${(()=>{const f=T.fin(o);const x=(m,l)=>Object.keys(m).length?` · ${l} ${Object.entries(m).map(([k,q])=>(k==='?'?'':k+' ')+fmt(q)).join(', ')}`:'';return esc(f.t+x(f.ret,'Trả')+x(f.short,'Thiếu'))})()}</td></tr>`).join('')||`<tr><td colspan="10"><div class="empty">Chưa có đơn nào${f.st!=='all'||f.d!=='all'||f.q?' khớp bộ lọc':''}</div></td></tr>`}
  </tbody></table>${L.length>300?`<div class="note" style="padding:10px 14px">Đang hiện 300/${L.length} đơn. Tải CSV để xem đủ.</div>`:''}</div>`;
 }
 function openOrder(id,mode){const o=ST.orders.find(x=>x.id===id);if(!o||o.other){toast('Đơn của người khác');return}const P=PK()[o.who];const own=!isSR()||o.who===ME.who;const R=ST.msgs.filter(m=>m.th==='o:'+id);
  const ret=mode==='ret',ed=mode==='edit';
- drawer(`Đơn ${o.id}<small>${esc(P.n)} · ${dshort(o.at)} ${o.at.slice(11)}${o.out?' · '+esc(outName(o.out)):''}</small>`,
- `<div class="row" style="margin-bottom:12px">${stTag(o)}</div>
- <div class="scroll"><table><thead><tr><th>SKU</th><th class="n">Thùng</th><th class="n">Chia còn lúc gửi</th><th class="n">Kho còn lúc gửi</th><th class="n">Đã trả</th>${ret?'<th class="n">Trả thêm</th>':''}${ed?'<th class="n">Duyệt</th>':''}</tr></thead><tbody>
- ${o.lines.map(l=>`<tr><td><b>${esc(l.sku)}</b>${l.why&&l.why.length?` <span class="tag t-blk">${l.why.map(w=>w==='chia'?'Vượt chia':'Kho thiếu').join(' + ')}</span>`:''}</td><td class="n">${l.q0&&l.q0!==l.q?`<s class="note">${fmt(l.q0)}</s> `:''}${fmt(l.q)}</td><td class="n">${isFree(l.sku)?'tự do':fmt(l.cc)}</td><td class="n">${fmt(l.kc)}</td><td class="n">${fmt(l.r||0)}</td>${ret?`<td class="n"><input type="number" min="0" max="${l.q-(l.r||0)}" data-ret="${esc(l.sku)}" placeholder="0" style="width:84px;text-align:right" aria-label="Trả ${esc(l.sku)}"></td>`:''}${ed?`<td class="n"><input type="number" min="0" max="${l.q}" data-ed="${esc(l.sku)}" value="${l.q}" style="width:84px;text-align:right" aria-label="Duyệt ${esc(l.sku)}"></td>`:''}</tr>`).join('')}</tbody></table></div>
+ drawer(`Đơn ${o.id}<small>${esc(P.n)} · ${dshort(o.at)} ${o.at.slice(11)}${outOf(o)?' · '+esc(outOf(o)):''}${phOf(o)?' · '+telH(phOf(o)):''}</small>`,
+ `<div class="row" style="margin-bottom:12px">${stTag(o)}</div>${finHTML(o)}
+ <div class="scroll"><table><thead><tr><th>SKU</th><th class="n">Thùng</th><th class="n">Chia còn lúc gửi</th><th class="n">Kho còn lúc gửi</th><th class="n">Đã trả</th><th class="n">Key</th>${ret?'<th class="n">Trả thêm</th>':''}${ed?'<th class="n">Duyệt</th>':''}</tr></thead><tbody>
+ ${o.lines.map(l=>`<tr><td><b>${esc(l.sku)}</b>${l.why&&l.why.length?` <span class="tag t-blk">${l.why.map(w=>w==='chia'?'Vượt chia':'Kho thiếu').join(' + ')}</span>`:''}</td><td class="n">${l.q0&&l.q0!==l.q?`<s class="note">${fmt(l.q0)}</s> `:''}${fmt(l.q)}</td><td class="n">${isFree(l.sku)?'tự do':fmt(l.cc)}</td><td class="n">${fmt(l.kc)}</td><td class="n">${fmt(l.r||0)}</td><td class="n">${keyCell(o,l)}</td>${ret?`<td class="n"><input type="number" min="0" max="${l.q-(l.r||0)}" data-ret="${esc(l.sku)}" placeholder="0" style="width:84px;text-align:right" aria-label="Trả ${esc(l.sku)}"></td>`:''}${ed?`<td class="n"><input type="number" min="0" max="${l.q}" data-ed="${esc(l.sku)}" value="${l.q}" style="width:84px;text-align:right" aria-label="Duyệt ${esc(l.sku)}"></td>`:''}</tr>`).join('')}</tbody></table></div>
  ${ret?`<div class="frm"><label for="retWhy">Lý do trả</label><select id="retWhy"><option>Outlet trả lại</option><option>Giao thiếu, chưa giao đủ</option><option>Sai SKU</option><option>Khác</option></select><p class="note">Chỉ ghi khi NPP đã nhận lại hàng nguyên vẹn. Trả hàng cộng lại số chia của ${esc(P.n)} và cộng lại tồn kho NPP. Hàng móp, bể ghi bằng Kiểm kê.</p></div>`:''}
  ${ed?`<div class="frm"><label for="edWhy">Lý do sửa (gửi vào nhóm)</label><input type="text" id="edWhy" maxlength="300" placeholder="VD: kho L35 giữ cho đơn tiệc"><p class="note">Chỉ giảm được, không tăng quá số SR đặt. Phần giảm được trả lại số chia của SR.</p></div>`:''}
  ${o.st==='rej'&&o.why?`<p style="color:var(--r)">Lý do từ chối: ${esc(o.why)}</p>`:''}
@@ -350,7 +417,7 @@ function vAcc(){
 function drawer(t,b,f){$('#dT').innerHTML=t;$('#dB').innerHTML=b;$('#dF').innerHTML=f||'';$('#drw').classList.add('on');$('#veil').classList.add('on');$('#mdl').classList.remove('on');setTimeout(()=>$('#drw .x').focus(),50)}
 function modal(kind,t,b,f){const c=kind==='ok'?'var(--g)':kind==='iss'?'var(--a)':'var(--r)';$('#mdl').innerHTML=`<div class="hd"><div class="ic" style="background:${c}">${kind==='ok'?'✓':'!'}</div><h2>${t}</h2></div><div class="mb">${b}</div><div class="mf">${f}</div>`;$('#mdl').classList.add('on');$('#veil').classList.add('on');setTimeout(()=>$('#mdl .mf .btn:last-child')?.focus(),50)}
 function closeAll(){$('#drw').classList.remove('on');$('#mdl').classList.remove('on');$('#veil').classList.remove('on')}
-function csv(name,rows){const s='﻿'+rows.map(r=>r.map(v=>{v=String(v??'');if(/^[=+\-@\t\r]/.test(v)&&!/^-?\d+(\.\d+)?$/.test(v))v="'"+v;return /[",\n;]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+function csv(name,rows){const s='﻿'+rows.map(r=>r.map(v=>{v=String(v??'');if(/^[=+\-@\t\r]/.test(v)&&!/^-?\d+(\.\d+)?$/.test(v))v="'"+v;return /[",\r\n;]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 
 /* ---------- sự kiện ---------- */
 const reqLines=sel=>{const o={};document.querySelectorAll(sel).forEach(i=>{const v=Math.floor(+i.value);if(v>0)o[i.dataset.ret||i.dataset.osku]=v});return o};
@@ -371,6 +438,10 @@ document.addEventListener('click',async e=>{
  if(d.ins){const i=$('#msgIn');i.value=(i.value?i.value.trimEnd()+' ':'')+d.ins+' ';UI.drafts[UI.cv]=i.value;i.focus();return}
  if(d.iss){const[id,s]=d.iss.split('|');await act('setIssue',{id,s},s==='done'?'Đã đánh dấu xong':s==='doing'?'Bạn đang xử lý vấn đề này':'Đã mở lại');return}
  if(d.out){UI.cart.out=d.out;vOrder();saveUI();return}
+ if(d.smc){smSet(SFULL);return}
+ if(d.smo){smPickOut(d.smo);return}
+ if(d.sms){smPickSku(d.sms);return}
+ if(d.key){const[id,sku,v]=d.key.split('|');await act('key',{id,sku,v:+v},+v?(sku==='*'?'Đã key cả đơn · sales thấy ngay':'Đã key '+sku):'Đã bỏ key '+sku);if($('#drw').classList.contains('on'))openOrder(id);return}
  if(d.dq){setQ(d.dq,(+UI.cart.q[d.dq]||0)+(+d.d)*(e.shiftKey?10:1));return}
  if(d.open!==undefined&&d.open!==''){openOrder(d.open);return}
  if(d.of){const i=d.of.indexOf(':');UI.of[d.of.slice(0,i)]=d.of.slice(i+1);render();return}
@@ -399,6 +470,7 @@ document.addEventListener('click',async e=>{
  else if(a==='mback'){UI.mob=false;UI.th=null;render()}
  else if(a==='plus'){$('#pm').classList.toggle('on')}
  else if(a==='sendMsg')sendMsg();
+ else if(a==='smSend')smartSend();
  else if(a==='sendTh')sendTh();
  else if(a==='newIss')issueForm({cv:UI.cv});
  else if(a==='refOrd'){const L=ST.orders.filter(o=>canSee(o)).slice(-6).reverse();if(!L.length){toast('Chưa có đơn nào');return}$('#pm').innerHTML=L.map(o=>`<button class="btn s" data-ins="${o.id}">${o.id} · ${esc(pn(o.who))}</button>`).join('')}
@@ -416,7 +488,7 @@ document.addEventListener('click',async e=>{
   try{await api('pass',{old:o,new:n});ME.must=false;closeAll();toast('Đã đổi mật khẩu');['#pwO','#pwN','#pwN2'].forEach(s=>{const e=$(s);if(e)e.value=''})}catch(er){toast(er.message)}}
  else if(a==='logout'){try{await api('logout',{})}catch(_){}location.href='login.html'}
  else if(a==='doReset'){try{const r=await api('admin/reset',{u:d.u});modal('ok','Mật khẩu mới của '+esc(r.u),`<p style="font-size:22px;font-weight:700;letter-spacing:.02em" class="num">${esc(r.pw)}</p><p class="note">Gửi riêng cho người này. Lần đầu đăng nhập họ sẽ được nhắc đổi mật khẩu.</p>`,'<button class="btn p" data-act="mclose">Xong</button>');vAcc()}catch(er){toast(er.message)}}
- else if(a==='dlOrders'){const L=filtOrders();csv('don-hang-TG3.csv',[['Mã đơn','Ngày giờ','Người bán','Nhóm','Mã outlet','Outlet','SKU','Thùng','Trả','Trạng thái'],...L.flatMap(o=>o.lines.map(l=>[o.id,o.at,pn(o.who),PK()[o.who]?.g,o.out||'',outName(o.out),l.sku,l.q,l.r||0,{ok:'Đã duyệt',pend:'Chờ duyệt',blk:'Bị chặn',rej:'Từ chối',cancel:'Đã huỷ'}[o.st]]))])}
+ else if(a==='dlOrders'){const L=filtOrders();csv('don-hang-TG3.csv',[['Mã đơn','Ngày giờ','Người bán','Nhóm','Mã outlet','Outlet','SĐT','SKU','Thùng','Key lúc','Trả','Giao thiếu','Trạng thái','Status','Lên bằng'],...L.flatMap(o=>{const f=T.fin(o);return o.lines.map(l=>[o.id,o.at,pn(o.who),PK()[o.who]?.g,o.out||'',outOf(o),phOf(o),l.sku,l.q,l.k||'',(l.r||0)-(f.short[l.sku]||0),f.short[l.sku]||0,{ok:'Đã duyệt',pend:'Chờ duyệt',blk:'Bị chặn',rej:'Từ chối',cancel:'Đã huỷ'}[o.st],f.t,o.via==='cmd'?'/lên đơn':'màn Lên đơn'])})])}
  else if(a==='dlMatrix'){const A=agg();csv('so-chia-ton-TG3.csv',[['Người bán','Nhóm','SKU','Số chia','Đã xuất','Trả','Đang giữ','Còn'],...visPeople().flatMap(p=>SKUS().map(s=>[p.n,p.g,s.k,A.chia[p.k][s.k],A.xuat[p.k][s.k],A.tra[p.k][s.k],A.giu[p.k][s.k],isFree(s.k)?'tự do':A.con(p.k,s.k)])),...SKUS().map(s=>['KHO NPP','',s.k,'',A.kho[s.k].out,A.kho[s.k].ret,A.kho[s.k].giu,A.kho[s.k].con])])}
  else if(a==='dlCell')csv(`${CELL.name}.csv`,[['Mã đơn','Ngày giờ','Outlet','Thùng','Trả','Trạng thái'],...CELL.rows]);
  else if(a==='dlKho')csv(`kho-${KHO.s}.csv`,[['Mã đơn','Ngày giờ','Người bán','Outlet','Thùng','Trả','Trạng thái'],...KHO.rows]);
@@ -425,7 +497,7 @@ document.addEventListener('input',e=>{const t=e.target;if(!ST)return;
  if(t.dataset.q){const v=t.value.replace(/\D/g,'');if(v!==t.value)t.value=v;setQ(t.dataset.q,v);return}
  if(t.id==='oq'){UI.oq=t.value;const pos=t.selectionStart;vOrder();const i=$('#oq');i.focus();i.setSelectionRange(pos,pos);return}
  if(t.id==='ofQ'){UI.of.q=t.value;const pos=t.selectionStart;vOrders();const i=$('#ofQ');i.focus();i.setSelectionRange(pos,pos);return}
- if(t.id==='msgIn'){UI.drafts[UI.cv]=t.value}
+ if(t.id==='msgIn'){UI.drafts[UI.cv]=t.value;smartUI()}
  if(t.id==='thIn'){UI.drafts[UI.th]=t.value}
  if(t.id==='oNote'){UI.cart.note=t.value}
  if(t.tagName==='TEXTAREA'){t.style.height='auto';t.style.height=Math.min(140,t.scrollHeight)+'px'}
@@ -437,6 +509,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!ST)return;
 });
 document.addEventListener('keydown',e=>{const t=e.target;
  if(e.key==='Escape'){closeAll();return}
+ if(e.key==='Tab'&&!e.shiftKey&&t.id==='msgIn'){const b=document.querySelector('#smp .chs button');if(b){e.preventDefault();b.click();return}}
  if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&(t.id==='msgIn'||t.id==='thIn')){e.preventDefault();t.id==='msgIn'?sendMsg():sendTh();return}
  if(e.key==='Enter'&&t.dataset&&t.dataset.q)t.blur()});
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(VIEWS.some(v=>v[0]===h)){UI.view=h;render()}});

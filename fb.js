@@ -40,5 +40,5 @@ onAuthStateChanged(auth, async u => {
   const s = await getDoc(doc(db, 'me', u.uid)); if (!s.exists()) { document.body.textContent = 'Tài khoản chưa được cấp quyền. Nhắn anh Thịnh.'; return; }
   ME = s.data();
   onSnapshot(doc(db, 'views', ME.view), async v => { if (!v.exists()) return; try { ST = await unz(v.data().z); } catch (_) { return; } ver++; first(); listeners.forEach(f => f(ver)); }, e => console.error(e));
-  for (const src of ['logic.js', 'app.js']) await new Promise(r => { const x = document.createElement('script'); x.src = src; x.onload = r; document.body.append(x); });
+  for (const src of ['logic.js', 'smart.js', 'app.js']) await new Promise(r => { const x = document.createElement('script'); x.src = src; x.onload = r; document.body.append(x); });
 });
